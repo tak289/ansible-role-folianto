@@ -1,6 +1,11 @@
 # {{ ansible_managed }}
 # Started and stopped by the systemd unit {{ __folianto_unit_name }}.
 name: {{ folianto_compose_project }}
+{% if folianto_container_engine == 'podman' %}
+# No shared pod: a pod rules out the per-container user namespace (userns_mode).
+x-podman:
+  in_pod: false
+{% endif %}
 
 {% set app_volumes = [
   __folianto_app_config_dir ~ ':' ~ __folianto_container_config_dir ~ ':ro' ~ __folianto_volume_label,

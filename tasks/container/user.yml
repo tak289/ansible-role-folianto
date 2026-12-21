@@ -20,13 +20,19 @@
     state: present
   when: folianto_user_create | bool
 
+# In check mode a user that the tasks above would create does not exist yet; the role then
+# goes on with placeholders and skips what needs the running user's systemd instance.
 - name: Read the user's account
   ansible.builtin.getent:
     database: passwd
     key: "{{ folianto_user }}"
+    fail_key: "{{ not ansible_check_mode }}"
 
 - name: Remember UID, GID and home folder of the user
   ansible.builtin.set_fact:
-    __folianto_uid: "{{ ansible_facts['getent_passwd'][folianto_user][1] }}"
-    __folianto_gid: "{{ ansible_facts['getent_passwd'][folianto_user][2] }}"
-    __folianto_home: "{{ ansible_facts['getent_passwd'][folianto_user][4] }}"
+    __folianto_user_missing: "{{ __folianto_account is none }}"
+    __folianto_uid: "{{ __folianto_account[1] if __folianto_account is not none else (folianto_user_uid or 'UID') }}"
+    __folianto_gid: "{{ __folianto_account[2] if __folianto_account is not none else (folianto_group_gid or 'GID') }}"
+    __folianto_home: "{{ __folianto_account[4] if __folianto_account is not none else folianto_user_home }}"
+  vars:
+    __folianto_account: "{{ ansible_facts['getent_passwd'][folianto_user] | default(none) }}"

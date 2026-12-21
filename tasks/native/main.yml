@@ -26,6 +26,7 @@
         owner: root
         group: root
         mode: "0600"
+      diff: false  # holds the database password
       notify: Restart folianto native
 
     - name: Allow the services to write to custom folders
@@ -65,3 +66,4 @@
         enabled: "{{ folianto_native_services_enabled | bool }}"
         state: "{{ 'started' if folianto_native_services_enabled | bool else omit }}"
       loop: "{{ __folianto_native_units }}"
+      ignore_errors: "{{ ansible_check_mode }}"  # the units arrive with the package

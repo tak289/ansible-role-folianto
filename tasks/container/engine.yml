@@ -7,6 +7,7 @@
       register: __folianto_docker_present
       changed_when: false
       failed_when: false
+      check_mode: false
 
     # An existing Docker (for example docker-ce from docker.com) is kept; installing the
     # distribution's package next to it would conflict.
@@ -21,6 +22,7 @@
         name: docker.service
         enabled: true
         state: started
+      ignore_errors: "{{ ansible_check_mode }}"  # the unit arrives with the package
 
 - name: Install Podman and its Compose provider
   ansible.builtin.package:

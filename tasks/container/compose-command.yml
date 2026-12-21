@@ -4,12 +4,14 @@
   register: __folianto_docker_compose_plugin
   changed_when: false
   failed_when: false
+  check_mode: false
 
 - name: Check for a standalone docker-compose
   ansible.builtin.command: docker-compose version --short
   register: __folianto_docker_compose_standalone
   changed_when: false
   failed_when: false
+  check_mode: false
 
 - name: Use the Compose plugin or a standalone docker-compose v2
   ansible.builtin.set_fact:

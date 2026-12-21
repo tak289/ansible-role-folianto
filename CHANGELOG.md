@@ -6,6 +6,21 @@ All notable changes to this role are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-21
+
+### Fixed
+
+- Check mode (`--check`) on a fresh host: a service user, package file, systemd unit or
+  Compose that the run would create no longer stops the dry run.
+- Rootless Podman with podman-compose 1.1 or newer: containers no longer share a pod, which
+  ruled out the user namespace mapping, so only PostgreSQL started.
+- The systemd unit fails when containers could not start, even if Compose exits with 0.
+- `--diff` no longer shows the database password from folianto.env and postgres.env.
+
+### Changed
+
+- Molecule runs every scenario in check mode before converging.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added
@@ -22,5 +37,6 @@ All notable changes to this role are documented here. The format follows
   /var/backups/folianto.
 - Argument validation, Molecule scenarios and CI.
 
-[Unreleased]: https://github.com/tak289/ansible-role-folianto/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/tak289/ansible-role-folianto/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/tak289/ansible-role-folianto/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/tak289/ansible-role-folianto/releases/tag/v0.1.0

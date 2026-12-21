@@ -6,6 +6,7 @@
     owner: "{{ __folianto_config_owner }}"
     group: "{{ __folianto_config_group }}"
     mode: "0600"
+  diff: false  # holds the database password
   notify: Restart folianto
 
 - name: Write the PostgreSQL configuration
@@ -18,6 +19,7 @@
         owner: "{{ __folianto_config_owner }}"
         group: "{{ __folianto_config_group }}"
         mode: "0600"
+      diff: false  # holds the database password
       notify: Restart folianto
 
     - name: Write postgresql.conf

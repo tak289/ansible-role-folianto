@@ -27,6 +27,7 @@
         name: podman.socket
         enabled: true
         state: started
+      ignore_errors: "{{ ansible_check_mode }}"  # the unit arrives with the package
       when:
         - __folianto_uses_podman_socket | bool
         - not __folianto_rootless | bool

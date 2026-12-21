@@ -12,3 +12,5 @@
       geerlingguy.docker), or set folianto_container_engine_install to true on a distribution
       that packages Compose v2.
     quiet: true
+  # In check mode Compose may only be about to be installed.
+  when: not ansible_check_mode or __folianto_docker_compose_v2 | bool

@@ -28,3 +28,6 @@
   become_user: "{{ folianto_user }}"
   environment: "{{ __folianto_systemd_environment }}"
   register: __folianto_service_started
+  # In check mode the unit file and the user's systemd instance may not exist yet.
+  when: not (ansible_check_mode and __folianto_user_missing | default(false) | bool)
+  ignore_errors: "{{ ansible_check_mode }}"

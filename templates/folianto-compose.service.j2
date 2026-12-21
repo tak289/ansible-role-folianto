@@ -34,6 +34,8 @@ Environment=REGISTRY_AUTH_FILE={{ __folianto_registry_authfile | trim }}
 Environment=DOCKER_HOST=unix://{{ __folianto_podman_socket | trim }}
 {% endif %}
 ExecStart={{ __folianto_compose_command | trim }} --file {{ __folianto_compose_file }} up --detach --remove-orphans
+# Compose implementations may exit 0 although containers could not start; fail then.
+ExecStartPost=/bin/sh -c '! {{ folianto_container_engine }} ps --all --quiet --filter label=com.docker.compose.project={{ folianto_compose_project }} --filter status=created | grep -q .'
 ExecReload={{ __folianto_compose_command | trim }} --file {{ __folianto_compose_file }} up --detach --remove-orphans
 ExecStop={{ __folianto_compose_command | trim }} --file {{ __folianto_compose_file }} down
 TimeoutStartSec=900

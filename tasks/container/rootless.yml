@@ -34,11 +34,13 @@
   ansible.builtin.command:
     cmd: "loginctl enable-linger {{ folianto_user }}"
     creates: "/var/lib/systemd/linger/{{ folianto_user }}"
+  register: __folianto_linger
 
 - name: Wait for the user's systemd instance
   ansible.builtin.wait_for:
     path: "/run/user/{{ __folianto_uid }}/bus"
     timeout: 60
+  when: not (ansible_check_mode and __folianto_linger is changed)
 
 - name: Allow unprivileged containers to bind the web server ports
   ansible.posix.sysctl:
@@ -60,4 +62,7 @@
   become_user: "{{ folianto_user }}"
   environment:
     XDG_RUNTIME_DIR: "/run/user/{{ __folianto_uid }}"
-  when: __folianto_uses_podman_socket | bool
+  when:
+    - __folianto_uses_podman_socket | bool
+    - not (ansible_check_mode and __folianto_linger is changed)
+  ignore_errors: "{{ ansible_check_mode }}"  # the socket unit arrives with the package

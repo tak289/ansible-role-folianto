@@ -47,6 +47,7 @@
   changed_when: false
   when:
     - folianto_verify | bool
+    - not ansible_check_mode
     - folianto_state == 'present'
     - folianto_install_method == 'container' or folianto_native_services_enabled | bool
   tags: [folianto]

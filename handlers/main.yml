@@ -12,6 +12,8 @@
     - folianto_install_method == 'container'
     - folianto_state == 'present'
     - not (__folianto_service_started.changed | default(false))
+    - not (ansible_check_mode and __folianto_user_missing | default(false) | bool)
+  ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Restart folianto native
   ansible.builtin.systemd_service:
@@ -19,6 +21,7 @@
     daemon_reload: true
     state: restarted
   loop: "{{ __folianto_native_units }}"
+  ignore_errors: "{{ ansible_check_mode }}"
   when:
     - folianto_install_method == 'native'
     - folianto_state == 'present'
@@ -33,9 +36,11 @@
   ansible.builtin.systemd_service:
     name: nginx
     state: reloaded
+  ignore_errors: "{{ ansible_check_mode }}"
   listen: Reload nginx
 
 - name: Reload apache
   ansible.builtin.systemd_service:
     name: "{{ __folianto_apache_service }}"
     state: reloaded
+  ignore_errors: "{{ ansible_check_mode }}"

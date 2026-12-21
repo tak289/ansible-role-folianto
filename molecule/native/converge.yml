@@ -16,10 +16,5 @@
     folianto_webserver_server_name: folianto.test
     folianto_data_dir: /srv/folianto/data
     folianto_backup_dir: /srv/folianto/backup
-  pre_tasks:
-    - name: Install Apache
-      ansible.builtin.package:
-        name: "{{ 'apache2' if ansible_facts['os_family'] in ['Debian', 'Suse'] else 'httpd' }}"
-        state: present
   roles:
     - role: tak289.folianto

@@ -69,6 +69,31 @@
             executable: /bin/bash
           changed_when: false
 
+    - name: Install nginx on the host
+      when: molecule_host_webserver | default('') == 'nginx'
+      block:
+        - name: Install nginx
+          ansible.builtin.package:
+            name: nginx
+            state: present
+
+        - name: Remove the default site (it listens on IPv6, which test containers lack)
+          ansible.builtin.file:
+            path: /etc/nginx/sites-enabled/default
+            state: absent
+
+        - name: Start nginx
+          ansible.builtin.systemd_service:
+            name: nginx
+            state: started
+            enabled: true
+
+    - name: Install Apache on the host
+      ansible.builtin.package:
+        name: "{{ 'apache2' if ansible_facts['os_family'] in ['Debian', 'Suse'] else 'httpd' }}"
+        state: present
+      when: molecule_host_webserver | default('') == 'apache'
+
     - name: Load container images from an archive
       when:
         - images_archive | length > 0

@@ -31,6 +31,7 @@
         group: root
         mode: "0644"
       when: folianto_native_package_source in ['release', 'url']
+      register: __folianto_package_download
 
     - name: Copy the package from the controller
       ansible.builtin.copy:
@@ -40,12 +41,22 @@
         group: root
         mode: "0644"
       when: folianto_native_package_source == 'file'
+      register: __folianto_package_copy
+
+    # In check mode a package file that would be downloaded or copied is not there yet.
+    - name: Remember whether the package file is available
+      ansible.builtin.set_fact:
+        __folianto_package_file_ready: >-
+          {{ not (ansible_check_mode and (__folianto_package_download is changed
+                                          or __folianto_package_copy is changed)) }}
 
     - name: Install the package (apt)
       ansible.builtin.apt:
         deb: "/var/cache/folianto-ansible/{{ __folianto_native_package_file_name }}"
         state: present
-      when: __folianto_pkg_mgr == 'apt'
+      when:
+        - __folianto_pkg_mgr == 'apt'
+        - __folianto_package_file_ready | bool
       notify: Restart folianto native
 
     - name: Install the package (dnf)
@@ -53,7 +64,9 @@
         name: "/var/cache/folianto-ansible/{{ __folianto_native_package_file_name }}"
         state: present
         disable_gpg_check: true  # release packages are not signed; the download uses HTTPS
-      when: __folianto_pkg_mgr == 'dnf'
+      when:
+        - __folianto_pkg_mgr == 'dnf'
+        - __folianto_package_file_ready | bool
       notify: Restart folianto native
 
     - name: Install the package (zypper)
@@ -61,12 +74,16 @@
         name: "/var/cache/folianto-ansible/{{ __folianto_native_package_file_name }}"
         state: present
         disable_gpg_check: true  # release packages are not signed; the download uses HTTPS
-      when: __folianto_pkg_mgr == 'zypper'
+      when:
+        - __folianto_pkg_mgr == 'zypper'
+        - __folianto_package_file_ready | bool
       notify: Restart folianto native
 
     - name: Install the package (pacman)
       community.general.pacman:
         name: "/var/cache/folianto-ansible/{{ __folianto_native_package_file_name }}"
         state: present
-      when: __folianto_pkg_mgr == 'pacman'
+      when:
+        - __folianto_pkg_mgr == 'pacman'
+        - __folianto_package_file_ready | bool
       notify: Restart folianto native
