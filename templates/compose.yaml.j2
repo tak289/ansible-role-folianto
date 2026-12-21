@@ -27,6 +27,12 @@ x-app: &app
   # Runs as the image's user (UID {{ __folianto_container_uid }}), which is the service user on the host.
   user: "{{ __folianto_container_uid }}:{{ __folianto_container_uid }}"
 {% endif %}
+{% if folianto_extra_hosts | length > 0 %}
+  extra_hosts:
+{% for entry in folianto_extra_hosts %}
+    - {{ entry | to_json }}
+{% endfor %}
+{% endif %}
   volumes:
 {% for volume in app_volumes %}
     - {{ volume | to_json }}

@@ -40,6 +40,10 @@
       changed_when: false
       failed_when: touch.rc == 0
 
+    - name: Check the extra hosts entry
+      ansible.builtin.command: podman exec {{ app_id.stdout }} getent hosts folianto-host.test
+      changed_when: false
+
     - name: Check owner and mode of the data folder
       ansible.builtin.stat:
         path: /var/lib/folianto/folianto

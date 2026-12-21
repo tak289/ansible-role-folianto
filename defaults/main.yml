@@ -122,6 +122,12 @@ folianto_publish_port: 8000
 #       selinux_relabel: true   # adds ":z"; never on network shares or shared system folders
 folianto_libraries: []
 
+# Extra /etc/hosts entries for the Folianto containers ("name:address"). "host-gateway" is the
+# host as seen from the container, for example to reach an LDAP server on the host under the
+# host's own name, which rootless Podman with pasta resolves to the container itself. Example:
+#   folianto_extra_hosts: ["ldap.example.org:host-gateway"]
+folianto_extra_hosts: []
+
 # Additional settings for the compose project (Compose project name and systemd unit).
 folianto_compose_project: folianto
 folianto_service_name: folianto-compose

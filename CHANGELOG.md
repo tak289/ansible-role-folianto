@@ -6,6 +6,13 @@ All notable changes to this role are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-21
+
+### Added
+
+- `folianto_extra_hosts`: extra `/etc/hosts` entries for the Folianto containers, for example
+  to reach a service on the host under its own name with rootless Podman and pasta.
+
 ## [0.1.1] - 2026-12-21
 
 ### Fixed
@@ -37,6 +44,7 @@ All notable changes to this role are documented here. The format follows
   /var/backups/folianto.
 - Argument validation, Molecule scenarios and CI.
 
-[Unreleased]: https://github.com/tak289/ansible-role-folianto/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/tak289/ansible-role-folianto/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/tak289/ansible-role-folianto/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/tak289/ansible-role-folianto/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/tak289/ansible-role-folianto/releases/tag/v0.1.0

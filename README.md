@@ -129,6 +129,17 @@ folianto_libraries:
     selinux_relabel: true   # adds ":z"; never on network shares or system folders
 ```
 
+`folianto_extra_hosts` adds `/etc/hosts` entries to the Folianto containers. Rootless Podman
+with pasta networking (the default since Podman 5) gives containers the host's own address, so
+the host's name resolves to the container itself and services on the host, such as an LDAP
+server, are unreachable under that name. Map the name to the host instead; TLS certificates
+for that name stay valid:
+
+```yaml
+folianto_extra_hosts:
+  - "ldap.example.org:host-gateway"
+```
+
 In Folianto, create a library for each mount with the path `/libraries/NAME`. Folianto only
 reads these folders.
 

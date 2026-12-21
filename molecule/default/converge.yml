@@ -17,6 +17,8 @@
     folianto_postgres_settings:
       shared_buffers: 64MB
       log_min_duration_statement: 2000
+    folianto_extra_hosts:
+      - "folianto-host.test:host-gateway"
     folianto_libraries:
       - name: sample
         path: /srv/documents/sample
