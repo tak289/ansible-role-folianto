@@ -1,0 +1,49 @@
+---
+- name: Read the service user's account
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ folianto_user }}"
+    fail_key: false
+  when: __folianto_rootless | bool
+
+- name: Remember the UID of the service user
+  ansible.builtin.set_fact:
+    __folianto_uid: "{{ ansible_facts['getent_passwd'][folianto_user][1] }}"
+  when:
+    - __folianto_rootless | bool
+    - ansible_facts['getent_passwd'][folianto_user] is not none
+
+- name: Check for the systemd unit
+  ansible.builtin.stat:
+    path: "{{ __folianto_unit_dir }}/{{ __folianto_unit_name }}"
+  register: __folianto_unit_file
+  when: not __folianto_rootless | bool or __folianto_uid is defined
+
+- name: Stop and remove the containers
+  ansible.builtin.systemd_service:
+    name: "{{ __folianto_unit_name }}"
+    scope: "{{ 'user' if __folianto_rootless | bool else 'system' }}"
+    enabled: false
+    state: stopped
+  become: "{{ __folianto_rootless | bool }}"
+  become_user: "{{ folianto_user }}"
+  environment: "{{ __folianto_systemd_environment }}"
+  when: __folianto_unit_file.stat.exists | default(false)
+
+- name: Remove the systemd unit and the Compose file
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ __folianto_unit_dir }}/{{ __folianto_unit_name }}"
+    - "{{ __folianto_compose_file }}"
+  when: __folianto_unit_file.stat is defined
+
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    scope: "{{ 'user' if __folianto_rootless | bool else 'system' }}"
+  become: "{{ __folianto_rootless | bool }}"
+  become_user: "{{ folianto_user }}"
+  environment: "{{ __folianto_systemd_environment }}"
+  when: __folianto_unit_file.stat.exists | default(false)

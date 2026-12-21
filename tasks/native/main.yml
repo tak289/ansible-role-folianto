@@ -1,0 +1,67 @@
+---
+- name: Remove the native installation
+  ansible.builtin.include_tasks: native/absent.yml
+  when: folianto_state == 'absent'
+
+- name: Install and configure the package
+  when: folianto_state == 'present'
+  block:
+    - name: Install the package
+      ansible.builtin.include_tasks: native/package.yml
+
+    - name: Create custom data and backup folders
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ folianto_user }}"
+        group: "{{ folianto_group }}"
+        mode: "0750"
+      loop: "{{ [folianto_data_dir, folianto_backup_dir]
+        | reject('in', [__folianto_native_data_dir, __folianto_native_backup_dir]) | list }}"
+
+    - name: Write the configuration
+      ansible.builtin.template:
+        src: folianto.env.j2
+        dest: "{{ __folianto_native_config_file }}"
+        owner: root
+        group: root
+        mode: "0600"
+      notify: Restart folianto native
+
+    - name: Allow the services to write to custom folders
+      when: __folianto_native_custom_dirs | length > 0
+      block:
+        - name: Create drop-in folders for the systemd units
+          ansible.builtin.file:
+            path: "/etc/systemd/system/{{ item }}.d"
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+          loop: "{{ __folianto_native_units }}"
+
+        - name: Write the drop-ins
+          ansible.builtin.template:
+            src: native-dropin.conf.j2
+            dest: "/etc/systemd/system/{{ item }}.d/50-ansible.conf"
+            owner: root
+            group: root
+            mode: "0644"
+          loop: "{{ __folianto_native_units }}"
+          notify: Restart folianto native
+
+    - name: Remove drop-ins that are no longer needed
+      ansible.builtin.file:
+        path: "/etc/systemd/system/{{ item }}.d/50-ansible.conf"
+        state: absent
+      loop: "{{ __folianto_native_units }}"
+      when: __folianto_native_custom_dirs | length == 0
+      notify: Restart folianto native
+
+    - name: Enable and start the services
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        daemon_reload: true
+        enabled: "{{ folianto_native_services_enabled | bool }}"
+        state: "{{ 'started' if folianto_native_services_enabled | bool else omit }}"
+      loop: "{{ __folianto_native_units }}"

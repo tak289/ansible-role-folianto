@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+{{ folianto_webserver_site_address }} {
+	encode zstd gzip
+	request_body {
+		max_size {{ folianto_webserver_client_max_body_size | upper | regex_replace('^([0-9]+)([KMGT]?)B?$', '\\1\\2B') }}
+	}
+	reverse_proxy {{ __folianto_caddy_upstream }}
+}

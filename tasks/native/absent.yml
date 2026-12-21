@@ -1,0 +1,20 @@
+---
+- name: Stop the services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+  loop: "{{ __folianto_native_units }}"
+  failed_when: false
+
+- name: Remove the drop-ins of this role
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.d/50-ansible.conf"
+    state: absent
+  loop: "{{ __folianto_native_units }}"
+
+# The package keeps /etc/folianto/folianto.env, the data and the backups.
+- name: Remove the package
+  ansible.builtin.package:
+    name: folianto
+    state: absent

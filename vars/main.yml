@@ -1,0 +1,106 @@
+---
+# Internal constants. Not meant to be overridden.
+
+# Paths inside the official image.
+__folianto_container_config_dir: /etc/folianto
+__folianto_container_data_dir: /var/lib/folianto
+__folianto_container_backup_dir: /var/backups/folianto
+__folianto_container_uid: 990
+__folianto_container_port: 8000
+
+# Host layout in container mode.
+__folianto_app_config_dir: "{{ folianto_config_dir }}/folianto"
+__folianto_app_data_dir: "{{ folianto_data_dir }}/folianto"
+__folianto_caddy_config_dir: "{{ folianto_config_dir }}/caddy"
+__folianto_caddy_data_dir: "{{ folianto_data_dir }}/caddy"
+
+# Native packages: paths fixed by the package.
+__folianto_native_config_file: /etc/folianto/folianto.env
+__folianto_native_data_dir: /var/lib/folianto
+__folianto_native_backup_dir: /var/backups/folianto
+__folianto_native_units:
+  - folianto.service
+  - folianto-worker.service
+
+# Package file names of a release, by package manager.
+__folianto_native_package_files:
+  apt: "folianto_{{ folianto_version }}-1_amd64.deb"
+  dnf: "folianto-{{ folianto_version }}-1.x86_64.rpm"
+  zypper: "folianto-{{ folianto_version }}-1.x86_64.rpm"
+  pacman: "folianto-{{ folianto_version }}-1-x86_64.pkg.tar.zst"
+
+# Database connection used by Folianto.
+__folianto_database_host: "{{ 'postgres' if folianto_database_mode == 'container' else folianto_database_host }}"
+__folianto_database_port: "{{ 5432 if folianto_database_mode == 'container' else folianto_database_port }}"
+__folianto_database_url: >-
+  {{ folianto_database_url if folianto_database_url | length > 0 else
+     'postgresql+psycopg://' ~ (folianto_database_user | urlencode) ~ ':'
+     ~ (folianto_database_password | urlencode | replace('/', '%2F')) ~ '@'
+     ~ __folianto_database_host ~ ':' ~ __folianto_database_port ~ '/'
+     ~ (folianto_database_name | urlencode) }}
+
+# Container mode: systemd scope, compose command and the user running it.
+__folianto_rootless: "{{ folianto_install_method == 'container' and folianto_container_engine == 'podman'
+  and folianto_container_rootless | bool }}"
+__folianto_compose_file: "{{ folianto_config_dir }}/compose.yaml"
+__folianto_unit_name: "{{ folianto_service_name }}.service"
+__folianto_unit_dir: >-
+  {{ (folianto_user_home ~ '/.config/systemd/user') if __folianto_rootless | bool
+     else '/etc/systemd/system' }}
+__folianto_podman_socket: >-
+  {{ ('/run/user/' ~ (__folianto_uid | default('')) ~ '/podman/podman.sock') if __folianto_rootless | bool
+     else '/run/podman/podman.sock' }}
+__folianto_uses_podman_socket: "{{ folianto_container_engine == 'podman'
+  and folianto_podman_compose_provider == 'docker-compose' }}"
+__folianto_compose_command: >-
+  {{ (__folianto_docker_compose_command | default('docker compose')) if folianto_container_engine == 'docker'
+     else ('podman-compose' if folianto_podman_compose_provider == 'podman-compose' else 'docker-compose') }}
+
+__folianto_service_data_dirs: >-
+  {{ ([folianto_postgres_data_dir] if folianto_database_mode == 'container' else [])
+     + ([__folianto_caddy_data_dir] if folianto_webserver_mode == 'container' else []) }}
+# SELinux label option for the folders the role manages.
+__folianto_selinux_enabled: "{{ (ansible_facts['selinux']['status'] | default('disabled')) == 'enabled' }}"
+__folianto_volume_label: "{{ ',z' if __folianto_selinux_enabled | bool else '' }}"
+__folianto_systemd_environment: >-
+  {{ {'XDG_RUNTIME_DIR': '/run/user/' ~ __folianto_uid} if __folianto_rootless | bool else {} }}
+# An external database on the host's loopback address is only reachable with host networking.
+__folianto_host_network: "{{ folianto_database_mode == 'external'
+  and folianto_database_host in ['localhost', '127.0.0.1', '::1'] }}"
+__folianto_caddy_upstream: >-
+  {{ (__folianto_local_address_wrapped ~ ':' ~ folianto_publish_port) if __folianto_host_network | bool
+     else 'app:' ~ __folianto_container_port }}
+
+# Addresses with IPv6 brackets where needed.
+__folianto_publish_address_wrapped: >-
+  {{ ('[' ~ folianto_publish_address ~ ']') if ':' in folianto_publish_address else folianto_publish_address }}
+__folianto_webserver_bind_address_wrapped: >-
+  {{ ('[' ~ folianto_webserver_bind_address ~ ']') if ':' in folianto_webserver_bind_address
+     else folianto_webserver_bind_address }}
+# Address to reach Folianto on this host (health check, proxies).
+__folianto_local_address: >-
+  {{ '127.0.0.1' if folianto_publish_address == '0.0.0.0'
+     else ('::1' if folianto_publish_address == '::' else folianto_publish_address) }}
+__folianto_local_address_wrapped: >-
+  {{ ('[' ~ __folianto_local_address ~ ']') if ':' in __folianto_local_address else __folianto_local_address }}
+__folianto_native_custom_dirs: "{{ [folianto_data_dir, folianto_backup_dir]
+  | reject('in', [__folianto_native_data_dir, __folianto_native_backup_dir]) | list }}"
+__folianto_pkg_mgr: "{{ 'dnf' if ansible_facts['pkg_mgr'] in ['dnf', 'dnf5', 'yum'] else ansible_facts['pkg_mgr'] }}"
+__folianto_native_package_name: "{{ __folianto_native_package_files[__folianto_pkg_mgr] | default('') }}"
+__folianto_native_package_file_name: >-
+  {{ (folianto_native_package_file | basename) if folianto_native_package_source == 'file'
+     else ((folianto_native_package_url | urlsplit('path') | basename) if folianto_native_package_source == 'url'
+     else __folianto_native_package_name) }}
+__folianto_userns: >-
+  {{ folianto_container_userns if folianto_container_userns | length > 0
+     else (('keep-id:uid=' ~ __folianto_container_uid ~ ',gid=' ~ __folianto_container_uid)
+           if __folianto_rootless | bool else '') }}
+__folianto_obs_distribution: >-
+  {{ folianto_obs_distribution if folianto_obs_distribution | length > 0 else
+     {'Debian': 'Debian_' ~ ansible_facts['distribution_major_version'],
+      'Ubuntu': 'xUbuntu_' ~ ansible_facts['distribution_version'],
+      'Fedora': 'Fedora_' ~ ansible_facts['distribution_major_version'],
+      'openSUSE Tumbleweed': 'openSUSE_Tumbleweed',
+      'openSUSE Leap': 'openSUSE_Leap_' ~ ansible_facts['distribution_version']}
+     .get(ansible_facts['distribution'], '') }}
+__folianto_obs_url: "{{ folianto_obs_repository_url }}/{{ __folianto_obs_distribution | trim }}/"

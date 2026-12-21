@@ -1,0 +1,41 @@
+---
+- name: Remove the container installation
+  ansible.builtin.include_tasks: container/absent.yml
+  when: folianto_state == 'absent'
+
+- name: Install and run the containers
+  when: folianto_state == 'present'
+  block:
+    - name: Install the container engine
+      ansible.builtin.include_tasks: container/engine.yml
+      when: folianto_container_engine_install | bool
+
+    - name: Find the Compose command for Docker
+      ansible.builtin.include_tasks: container/compose-command.yml
+      when: folianto_container_engine == 'docker'
+
+    - name: Create the service user
+      ansible.builtin.include_tasks: container/user.yml
+      when: __folianto_rootless | bool
+
+    - name: Prepare rootless Podman
+      ansible.builtin.include_tasks: container/rootless.yml
+      when: __folianto_rootless | bool
+
+    - name: Enable the Podman API socket for docker-compose
+      ansible.builtin.systemd_service:
+        name: podman.socket
+        enabled: true
+        state: started
+      when:
+        - __folianto_uses_podman_socket | bool
+        - not __folianto_rootless | bool
+
+    - name: Create the folders
+      ansible.builtin.include_tasks: container/directories.yml
+
+    - name: Write the configuration
+      ansible.builtin.include_tasks: container/config.yml
+
+    - name: Install and start the systemd service
+      ansible.builtin.include_tasks: container/service.yml

@@ -1,0 +1,40 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Folianto document library server ({{ folianto_container_engine }} compose)
+Documentation=https://github.com/tak289/folianto
+{% if __folianto_rootless | bool %}
+Wants=network-online.target{% if __folianto_uses_podman_socket | bool %} podman.socket{% endif %}
+
+After=network-online.target{% if __folianto_uses_podman_socket | bool %} podman.socket{% endif %}
+
+{% else %}
+Wants=network-online.target
+{% if folianto_container_engine == 'docker' %}
+Requires=docker.service
+After=network-online.target docker.service
+{% elif __folianto_uses_podman_socket | bool %}
+Requires=podman.socket
+After=network-online.target podman.socket
+{% else %}
+After=network-online.target
+{% endif %}
+{% if folianto_database_mode == 'external' and folianto_database_host in ['localhost', '127.0.0.1', '::1'] %}
+After=postgresql.service
+{% endif %}
+{% endif %}
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory={{ folianto_config_dir }}
+{% if __folianto_uses_podman_socket | bool %}
+Environment=DOCKER_HOST=unix://{{ __folianto_podman_socket | trim }}
+{% endif %}
+ExecStart={{ __folianto_compose_command | trim }} --file {{ __folianto_compose_file }} up --detach --remove-orphans
+ExecReload={{ __folianto_compose_command | trim }} --file {{ __folianto_compose_file }} up --detach --remove-orphans
+ExecStop={{ __folianto_compose_command | trim }} --file {{ __folianto_compose_file }} down
+TimeoutStartSec=900
+TimeoutStopSec=120
+
+[Install]
+WantedBy={{ 'default.target' if __folianto_rootless | bool else 'multi-user.target' }}

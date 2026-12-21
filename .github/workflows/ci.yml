@@ -1,0 +1,113 @@
+---
+name: CI
+
+"on":
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 4 * * 1"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: tak289.folianto
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: tak289.folianto
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install the tools
+        run: pip install ansible-core ansible-lint yamllint
+
+      - name: Install the required collections
+        run: ansible-galaxy collection install -r requirements.yml
+
+      - name: yamllint
+        run: yamllint --strict .
+
+      - name: ansible-lint
+        run: ansible-lint
+
+  molecule:
+    name: ${{ matrix.scenario }} on ${{ matrix.distro }}
+    needs: lint
+    runs-on: ubuntu-24.04
+    # Native packages come from the openSUSE Build Service, which is not populated yet.
+    continue-on-error: ${{ matrix.experimental || false }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Rootful Podman with the bundled PostgreSQL and Caddy
+          - {scenario: default, distro: ubuntu2404}
+          - {scenario: default, distro: ubuntu2604}
+          - {scenario: default, distro: debian13}
+          - {scenario: default, distro: rockylinux10}
+          - {scenario: default, distro: fedora44}
+          - {scenario: default, distro: opensuseleap16}
+          # Docker with PostgreSQL and nginx on the host
+          - {scenario: docker, distro: ubuntu2404}
+          - {scenario: docker, distro: debian13}
+          - {scenario: docker, distro: fedora44}
+          # Native package with PostgreSQL and Apache on the host
+          - {scenario: native, distro: debian13, experimental: true}
+          - {scenario: native, distro: ubuntu2404, experimental: true}
+          - {scenario: native, distro: fedora44, experimental: true}
+          - {scenario: native, distro: opensuseleap16, experimental: true}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: tak289.folianto
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install the tools
+        run: |
+          pip install ansible-core 'molecule>=25' 'molecule-plugins[docker]' docker
+          ansible-galaxy collection install community.docker
+
+      - name: Run Molecule
+        run: molecule test --scenario-name ${{ matrix.scenario }}
+        env:
+          PY_COLORS: "1"
+          ANSIBLE_FORCE_COLOR: "1"
+          MOLECULE_DISTRO: ${{ matrix.distro }}
+
+  rootless:
+    name: rootless Podman on the runner
+    needs: lint
+    # Rootless Podman needs a real host; the job runs the role on the disposable runner itself.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: tak289.folianto
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install the tools
+        run: pip install ansible-core 'molecule>=25'
+
+      - name: Run Molecule
+        run: >-
+          sudo --preserve-env=PATH,PY_COLORS,ANSIBLE_FORCE_COLOR
+          "$(command -v molecule)" test --scenario-name rootless
+        env:
+          PY_COLORS: "1"
+          ANSIBLE_FORCE_COLOR: "1"

@@ -1,0 +1,98 @@
+# {{ ansible_managed }}
+# Started and stopped by the systemd unit {{ __folianto_unit_name }}.
+name: {{ folianto_compose_project }}
+
+{% set app_volumes = [
+  __folianto_app_config_dir ~ ':' ~ __folianto_container_config_dir ~ ':ro' ~ __folianto_volume_label,
+  __folianto_app_data_dir ~ ':' ~ __folianto_container_data_dir ~ (':z' if __folianto_selinux_enabled | bool else ''),
+  folianto_backup_dir ~ ':' ~ __folianto_container_backup_dir ~ (':z' if __folianto_selinux_enabled | bool else ''),
+] %}
+{% for library in folianto_libraries %}
+{%   set _ = app_volumes.append(library.path ~ ':/libraries/' ~ library.name ~ ':ro'
+       ~ (',z' if library.selinux_relabel | default(false) | bool else '')) %}
+{% endfor %}
+x-app: &app
+  image: {{ folianto_image }}:{{ folianto_image_tag }}
+  pull_policy: {{ folianto_image_pull_policy }}
+  restart: unless-stopped
+{% if __folianto_userns | length > 0 %}
+  userns_mode: {{ __folianto_userns | to_json }}
+{% endif %}
+{% if __folianto_rootless | bool %}
+  # Runs as the image's user (UID {{ __folianto_container_uid }}), which is the service user on the host.
+  user: "{{ __folianto_container_uid }}:{{ __folianto_container_uid }}"
+{% endif %}
+  volumes:
+{% for volume in app_volumes %}
+    - {{ volume | to_json }}
+{% endfor %}
+
+services:
+{% if folianto_database_mode == 'container' %}
+  postgres:
+    image: {{ folianto_postgres_image }}
+    pull_policy: {{ folianto_image_pull_policy }}
+    restart: unless-stopped
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    env_file: {{ (folianto_config_dir ~ '/postgres.env') | to_json }}
+    volumes:
+      - {{ (folianto_postgres_config_dir ~ ':/etc/postgresql:ro' ~ __folianto_volume_label) | to_json }}
+      - {{ (folianto_postgres_data_dir ~ ':/var/lib/postgresql' ~ (':Z' if __folianto_selinux_enabled | bool else '')) | to_json }}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+{% endif %}
+  app:
+    <<: *app
+    command: ["sh", "-c", "folianto migrate && exec folianto serve"]
+{% if __folianto_host_network | bool %}
+    # The database listens on the host's loopback address, so Folianto uses the host network.
+    network_mode: host
+    environment:
+      FOLIANTO_HOST: {{ folianto_publish_address | to_json }}
+      FOLIANTO_PORT: "{{ folianto_publish_port }}"
+{% else %}
+    ports:
+      - "{{ __folianto_publish_address_wrapped }}:{{ folianto_publish_port }}:{{ __folianto_container_port }}"
+{% endif %}
+{% if folianto_database_mode == 'container' %}
+    depends_on:
+      postgres:
+        condition: service_healthy
+{% endif %}
+
+  worker:
+    <<: *app
+    command: ["folianto", "worker"]
+    healthcheck:
+      disable: true
+{% if __folianto_host_network | bool %}
+    network_mode: host
+{% endif %}
+{% if folianto_database_mode == 'container' %}
+    depends_on:
+      postgres:
+        condition: service_healthy
+{% endif %}
+{% if folianto_webserver_mode == 'container' %}
+
+  caddy:
+    image: {{ folianto_webserver_image }}
+    pull_policy: {{ folianto_image_pull_policy }}
+    restart: unless-stopped
+{% if __folianto_host_network | bool %}
+    network_mode: host
+{% else %}
+    ports:
+      - "{{ __folianto_webserver_bind_address_wrapped }}:{{ folianto_webserver_http_port }}:80"
+      - "{{ __folianto_webserver_bind_address_wrapped }}:{{ folianto_webserver_https_port }}:443"
+{% endif %}
+    volumes:
+      - {{ (__folianto_caddy_config_dir ~ ':/etc/caddy:ro' ~ __folianto_volume_label) | to_json }}
+      - {{ (__folianto_caddy_data_dir ~ ':/data' ~ (':Z' if __folianto_selinux_enabled | bool else '')) | to_json }}
+    depends_on:
+      - app
+{% endif %}

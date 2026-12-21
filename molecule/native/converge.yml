@@ -1,0 +1,25 @@
+---
+# Native package with PostgreSQL on the host, custom data and backup folders, and Apache on
+# the host as web server. MOLECULE_FOLIANTO_PACKAGE_FILE installs a package file from the
+# controller instead of the openSUSE Build Service repository.
+- name: Converge
+  hosts: all
+  vars:
+    package_file: "{{ lookup('ansible.builtin.env', 'MOLECULE_FOLIANTO_PACKAGE_FILE') }}"
+    folianto_install_method: native
+    folianto_native_package_source: "{{ 'file' if package_file | length > 0 else 'obs' }}"
+    folianto_native_package_file: "{{ package_file }}"
+    folianto_database_mode: external
+    folianto_database_password: molecule-secret
+    folianto_webserver_mode: external
+    folianto_webserver_vhost: apache
+    folianto_webserver_server_name: folianto.test
+    folianto_data_dir: /srv/folianto/data
+    folianto_backup_dir: /srv/folianto/backup
+  pre_tasks:
+    - name: Install Apache
+      ansible.builtin.package:
+        name: "{{ 'apache2' if ansible_facts['os_family'] in ['Debian', 'Suse'] else 'httpd' }}"
+        state: present
+  roles:
+    - role: tak289.folianto

@@ -1,0 +1,52 @@
+---
+- name: Load variables for the OS family
+  ansible.builtin.include_vars: "{{ lookup('ansible.builtin.first_found', __folianto_vars_files) }}"
+  vars:
+    __folianto_vars_files:
+      files:
+        - "{{ ansible_facts['distribution'] }}.yml"
+        - "{{ ansible_facts['os_family'] }}.yml"
+      paths:
+        - vars
+  tags: [folianto]
+
+- name: Check the configuration
+  ansible.builtin.import_tasks: assert.yml
+  tags: [folianto]
+
+- name: Install Folianto in containers
+  ansible.builtin.include_tasks: container/main.yml
+  when: folianto_install_method == 'container'
+  tags: [folianto]
+
+- name: Install the native Folianto package
+  ansible.builtin.include_tasks: native/main.yml
+  when: folianto_install_method == 'native'
+  tags: [folianto]
+
+- name: Configure the external web server
+  ansible.builtin.include_tasks: webserver.yml
+  when:
+    - folianto_state == 'present'
+    - folianto_webserver_mode == 'external'
+    - folianto_webserver_vhost != 'none'
+  tags: [folianto]
+
+- name: Run pending handlers before the health check
+  ansible.builtin.meta: flush_handlers
+  tags: [folianto]
+
+- name: Wait until Folianto answers
+  ansible.builtin.uri:
+    url: "http://{{ __folianto_local_address_wrapped | trim }}:{{ folianto_publish_port }}/api/v1/health"
+    status_code: 200
+  register: __folianto_health
+  until: __folianto_health is succeeded
+  retries: "{{ (folianto_verify_timeout | int / 5) | round(0, 'ceil') | int }}"
+  delay: 5
+  changed_when: false
+  when:
+    - folianto_verify | bool
+    - folianto_state == 'present'
+    - folianto_install_method == 'container' or folianto_native_services_enabled | bool
+  tags: [folianto]

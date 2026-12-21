@@ -1,0 +1,64 @@
+---
+- name: Check that OBS builds Folianto for this distribution
+  ansible.builtin.assert:
+    that: __folianto_obs_distribution | trim | length > 0
+    fail_msg: >-
+      No Folianto repository on the openSUSE Build Service is known for
+      {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}. Set
+      folianto_obs_distribution, or use folianto_native_package_source release.
+    quiet: true
+
+- name: Add the repository (apt)
+  when: __folianto_pkg_mgr == 'apt'
+  block:
+    - name: Create the keyring folder
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download the repository key
+      ansible.builtin.get_url:
+        url: "{{ __folianto_obs_url }}Release.key"
+        dest: /etc/apt/keyrings/folianto.asc
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Add the apt source
+      ansible.builtin.deb822_repository:
+        name: folianto
+        types: deb
+        uris: "{{ __folianto_obs_url }}"
+        suites: /
+        signed_by: /etc/apt/keyrings/folianto.asc
+        state: present
+      register: __folianto_apt_source
+
+    - name: Update the apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: "{{ 0 if __folianto_apt_source is changed else 3600 }}"
+
+- name: Add the repository (dnf)
+  ansible.builtin.yum_repository:
+    name: folianto
+    description: Folianto (openSUSE Build Service)
+    baseurl: "{{ __folianto_obs_url }}"
+    gpgcheck: true
+    repo_gpgcheck: false
+    gpgkey: "{{ __folianto_obs_url }}repodata/repomd.xml.key"
+    enabled: true
+  when: __folianto_pkg_mgr == 'dnf'
+
+- name: Add the repository (zypper)
+  community.general.zypper_repository:
+    name: folianto
+    description: Folianto (openSUSE Build Service)
+    repo: "{{ __folianto_obs_url }}"
+    auto_import_keys: true
+    autorefresh: true
+    state: present
+  when: __folianto_pkg_mgr == 'zypper'

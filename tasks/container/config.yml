@@ -1,0 +1,58 @@
+---
+- name: Write the Folianto configuration
+  ansible.builtin.template:
+    src: folianto.env.j2
+    dest: "{{ __folianto_app_config_dir }}/folianto.env"
+    owner: "{{ __folianto_config_owner }}"
+    group: "{{ __folianto_config_group }}"
+    mode: "0600"
+  notify: Restart folianto
+
+- name: Write the PostgreSQL configuration
+  when: folianto_database_mode == 'container'
+  block:
+    - name: Write the PostgreSQL credentials
+      ansible.builtin.template:
+        src: postgres.env.j2
+        dest: "{{ folianto_config_dir }}/postgres.env"
+        owner: "{{ __folianto_config_owner }}"
+        group: "{{ __folianto_config_group }}"
+        mode: "0600"
+      notify: Restart folianto
+
+    - name: Write postgresql.conf
+      ansible.builtin.template:
+        src: postgresql.conf.j2
+        dest: "{{ folianto_postgres_config_dir }}/postgresql.conf"
+        owner: "{{ __folianto_config_owner }}"
+        group: "{{ __folianto_config_group }}"
+        mode: "0644"
+      notify: Restart folianto
+
+    - name: Write the PostgreSQL settings of this role
+      ansible.builtin.template:
+        src: postgresql-settings.conf.j2
+        dest: "{{ folianto_postgres_config_dir }}/conf.d/50-ansible.conf"
+        owner: "{{ __folianto_config_owner }}"
+        group: "{{ __folianto_config_group }}"
+        mode: "0644"
+      notify: Restart folianto
+
+- name: Write the Caddyfile
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: "{{ __folianto_caddy_config_dir }}/Caddyfile"
+    owner: "{{ __folianto_config_owner }}"
+    group: "{{ __folianto_config_group }}"
+    mode: "0644"
+  when: folianto_webserver_mode == 'container'
+  notify: Restart folianto
+
+- name: Write the Compose file
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ __folianto_compose_file }}"
+    owner: "{{ __folianto_config_owner }}"
+    group: "{{ __folianto_config_group }}"
+    mode: "0644"
+  notify: Restart folianto

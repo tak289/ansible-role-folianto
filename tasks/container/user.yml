@@ -1,0 +1,32 @@
+---
+- name: Create the group
+  ansible.builtin.group:
+    name: "{{ folianto_group }}"
+    gid: "{{ folianto_group_gid if folianto_group_gid | string | length > 0 else omit }}"
+    system: "{{ folianto_user_system | bool }}"
+    state: present
+  when: folianto_user_create | bool
+
+- name: Create the user
+  ansible.builtin.user:
+    name: "{{ folianto_user }}"
+    group: "{{ folianto_group }}"
+    uid: "{{ folianto_user_uid if folianto_user_uid | string | length > 0 else omit }}"
+    home: "{{ folianto_user_home }}"
+    create_home: true
+    system: "{{ folianto_user_system | bool }}"
+    shell: /usr/sbin/nologin
+    comment: Folianto document library server
+    state: present
+  when: folianto_user_create | bool
+
+- name: Read the user's account
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ folianto_user }}"
+
+- name: Remember UID, GID and home folder of the user
+  ansible.builtin.set_fact:
+    __folianto_uid: "{{ ansible_facts['getent_passwd'][folianto_user][1] }}"
+    __folianto_gid: "{{ ansible_facts['getent_passwd'][folianto_user][2] }}"
+    __folianto_home: "{{ ansible_facts['getent_passwd'][folianto_user][4] }}"

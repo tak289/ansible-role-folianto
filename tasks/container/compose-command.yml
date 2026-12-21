@@ -1,0 +1,31 @@
+---
+- name: Check for the Docker Compose plugin
+  ansible.builtin.command: docker compose version --short
+  register: __folianto_docker_compose_plugin
+  changed_when: false
+  failed_when: false
+
+- name: Check for a standalone docker-compose
+  ansible.builtin.command: docker-compose version --short
+  register: __folianto_docker_compose_standalone
+  changed_when: false
+  failed_when: false
+  when: __folianto_docker_compose_plugin.rc != 0
+
+- name: Use the Compose plugin or the standalone docker-compose
+  ansible.builtin.set_fact:
+    __folianto_docker_compose_command: >-
+      {{ 'docker compose' if __folianto_docker_compose_plugin.rc == 0 else 'docker-compose' }}
+
+- name: Check that Compose v2 is available
+  ansible.builtin.assert:
+    that: >-
+      __folianto_docker_compose_plugin.rc == 0
+      or (__folianto_docker_compose_standalone.rc | default(1) == 0
+          and __folianto_docker_compose_standalone.stdout is version('2.0', '>='))
+    fail_msg: >-
+      Docker Compose v2 is required (found
+      {{ __folianto_docker_compose_standalone.stdout | default('none') }}). Install Docker
+      from docker.com, for example with the role geerlingguy.docker, and set
+      folianto_container_engine_install to false.
+    quiet: true

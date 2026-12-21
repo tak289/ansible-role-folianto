@@ -1,0 +1,30 @@
+---
+# Rootful Podman with the bundled PostgreSQL and Caddy.
+- name: Converge
+  hosts: all
+  vars:
+    folianto_install_method: container
+    folianto_container_engine: podman
+    folianto_database_password: molecule-secret
+    # A locally built image can be tested with MOLECULE_FOLIANTO_IMAGE and MOLECULE_FOLIANTO_TAG.
+    folianto_image: >-
+      {{ lookup('ansible.builtin.env', 'MOLECULE_FOLIANTO_IMAGE') | default('ghcr.io/tak289/folianto', true) }}
+    folianto_image_tag: >-
+      {{ lookup('ansible.builtin.env', 'MOLECULE_FOLIANTO_TAG') | default(folianto_version, true) }}
+    folianto_webserver_mode: container
+    folianto_webserver_http_port: 8080
+    folianto_webserver_https_port: 8443
+    folianto_postgres_settings:
+      shared_buffers: 64MB
+      log_min_duration_statement: 2000
+    folianto_libraries:
+      - name: sample
+        path: /srv/documents/sample
+  pre_tasks:
+    - name: Create a library folder
+      ansible.builtin.file:
+        path: /srv/documents/sample
+        state: directory
+        mode: "0755"
+  roles:
+    - role: tak289.folianto

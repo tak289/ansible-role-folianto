@@ -1,0 +1,25 @@
+---
+- name: Install Docker and Compose
+  ansible.builtin.package:
+    name: "{{ __folianto_docker_packages }}"
+    state: present
+  when: folianto_container_engine == 'docker'
+
+- name: Start Docker
+  ansible.builtin.systemd_service:
+    name: docker.service
+    enabled: true
+    state: started
+  when: folianto_container_engine == 'docker'
+
+- name: Install Podman and its Compose provider
+  ansible.builtin.package:
+    name: "{{ __folianto_podman_packages + __folianto_podman_compose_packages[folianto_podman_compose_provider] }}"
+    state: present
+  when: folianto_container_engine == 'podman'
+
+- name: Install ACL tools so Ansible can become the unprivileged service user
+  ansible.builtin.package:
+    name: acl
+    state: present
+  when: __folianto_rootless | bool

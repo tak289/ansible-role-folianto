@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+# Settings from folianto_postgres_settings.
+{% for name, value in folianto_postgres_settings | dictsort %}
+{% if value is number or value is boolean %}
+{{ name }} = {{ value | string | lower }}
+{% else %}
+{{ name }} = '{{ value | replace("'", "''") }}'
+{% endif %}
+{% endfor %}

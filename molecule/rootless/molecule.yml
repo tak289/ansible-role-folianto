@@ -1,0 +1,44 @@
+---
+# Rootless Podman needs a real host (user namespaces, /dev/fuse, /dev/net/tun, bridge networks
+# in the rootless network namespace), which a nested test container does not provide. This
+# scenario therefore runs against the machine Molecule runs on, for example a disposable CI
+# runner or VM. It changes that machine: never run it on a workstation.
+role_name_check: 1
+dependency:
+  name: galaxy
+  options:
+    requirements-file: requirements.yml
+driver:
+  name: default
+  options:
+    managed: false
+platforms:
+  - name: instance
+provisioner:
+  name: ansible
+  inventory:
+    hosts:
+      all:
+        hosts:
+          instance:
+            ansible_connection: local
+            ansible_python_interpreter: "{{ ansible_playbook_python }}"
+            molecule_engine: podman
+            molecule_rootless: true
+  playbooks:
+    prepare: ../shared/prepare.yml
+    converge: converge.yml
+    verify: verify.yml
+  config_options:
+    defaults:
+      callback_result_format: yaml
+    connection:
+      pipelining: true
+scenario:
+  test_sequence:
+    - dependency
+    - syntax
+    - prepare
+    - converge
+    - idempotence
+    - verify

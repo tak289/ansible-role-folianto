@@ -1,0 +1,15 @@
+---
+__folianto_docker_packages:
+  - docker
+  - docker-compose
+__folianto_podman_packages:
+  - podman
+  - passt
+  - fuse-overlayfs
+  - shadow
+__folianto_podman_compose_packages:
+  podman-compose: [python3-podman-compose]
+  docker-compose: [docker-compose]
+__folianto_nginx_vhost_path: /etc/nginx/vhosts.d/folianto.conf
+__folianto_apache_vhost_path: /etc/apache2/vhosts.d/folianto.conf
+__folianto_apache_service: apache2

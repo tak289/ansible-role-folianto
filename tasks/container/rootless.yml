@@ -1,0 +1,63 @@
+---
+- name: Read subordinate ID ranges
+  ansible.builtin.slurp:
+    src: "/etc/{{ item }}"
+  loop: [subuid, subgid]
+  register: __folianto_subid_files
+  failed_when: false
+
+- name: Add subordinate UID and GID ranges for the user
+  ansible.builtin.lineinfile:
+    path: "/etc/{{ item.item }}"
+    line: "{{ folianto_user }}:{{ __folianto_subid_start | trim }}:65536"
+    regexp: "^{{ folianto_user }}:"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ __folianto_subid_files.results }}"
+  loop_control:
+    label: "/etc/{{ item.item }}"
+  vars:
+    __folianto_subid_start: >-
+      {% set ns = namespace(end=100000) %}
+      {% for line in (item.content | default('') | b64decode).splitlines()
+         if line is match('^[^:#]+:[0-9]+:[0-9]+$') %}
+      {% set fields = line.split(':') %}
+      {% set ns.end = [ns.end, fields[1] | int + fields[2] | int] | max %}
+      {% endfor %}{{ ns.end }}
+  when: >-
+    (item.content | default('') | b64decode).splitlines()
+    | select('match', '^' ~ folianto_user ~ ':') | list | length == 0
+
+- name: Let the user's services run without a login session (linger)
+  ansible.builtin.command:
+    cmd: "loginctl enable-linger {{ folianto_user }}"
+    creates: "/var/lib/systemd/linger/{{ folianto_user }}"
+
+- name: Wait for the user's systemd instance
+  ansible.builtin.wait_for:
+    path: "/run/user/{{ __folianto_uid }}/bus"
+    timeout: 60
+
+- name: Allow unprivileged containers to bind the web server ports
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_unprivileged_port_start
+    value: "{{ [folianto_webserver_http_port, folianto_webserver_https_port] | min }}"
+    sysctl_file: /etc/sysctl.d/50-folianto.conf
+    state: present
+  when:
+    - folianto_webserver_mode == 'container'
+    - ([folianto_webserver_http_port, folianto_webserver_https_port] | min | int) < 1024
+
+- name: Enable the user's Podman API socket for docker-compose
+  ansible.builtin.systemd_service:
+    name: podman.socket
+    scope: user
+    enabled: true
+    state: started
+  become: true
+  become_user: "{{ folianto_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ __folianto_uid }}"
+  when: __folianto_uses_podman_socket | bool

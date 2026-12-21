@@ -1,0 +1,39 @@
+---
+# Docker with PostgreSQL installed on the host (external database over the host network) and
+# nginx on the host as external web server.
+- name: Converge
+  hosts: all
+  vars:
+    folianto_install_method: container
+    folianto_container_engine: docker
+    folianto_database_mode: external
+    folianto_database_host: localhost
+    folianto_database_password: molecule-secret
+    # A locally built image can be tested with MOLECULE_FOLIANTO_IMAGE and MOLECULE_FOLIANTO_TAG.
+    folianto_image: >-
+      {{ lookup('ansible.builtin.env', 'MOLECULE_FOLIANTO_IMAGE') | default('ghcr.io/tak289/folianto', true) }}
+    folianto_image_tag: >-
+      {{ lookup('ansible.builtin.env', 'MOLECULE_FOLIANTO_TAG') | default(folianto_version, true) }}
+    folianto_webserver_mode: external
+    folianto_webserver_vhost: nginx
+    folianto_webserver_server_name: folianto.test
+    folianto_publish_port: 8010
+    folianto_webserver_listen_ipv6: false
+  pre_tasks:
+    - name: Install nginx
+      ansible.builtin.package:
+        name: nginx
+        state: present
+
+    - name: Remove the default site (it listens on IPv6, which the test container lacks)
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+
+    - name: Start nginx
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: started
+        enabled: true
+  roles:
+    - role: tak289.folianto

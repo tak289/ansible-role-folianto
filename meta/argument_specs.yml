@@ -1,0 +1,339 @@
+---
+# Generated from defaults/main.yml; keep both in sync.
+argument_specs:
+  main:
+    short_description: Install Folianto with Docker, Podman or native packages.
+    description:
+      - Installs and configures Folianto, a self-hosted PDF library server.
+      - Container mode runs Folianto, PostgreSQL and Caddy with Docker or Podman Compose under a systemd
+        unit; native mode installs the distribution package only.
+    author:
+      - tak289
+    options:
+      folianto_install_method:
+        type: str
+        description: '"container": run Folianto with Docker or Podman and Compose. "native": install the
+          distribution package (Folianto only; no database, no web server).'
+        default: container
+        choices:
+          - container
+          - native
+      folianto_version:
+        type: str
+        description: Folianto version. Container mode uses it as the image tag, native mode as package
+          version.
+        default: 0.9.0
+      folianto_state:
+        type: str
+        description: '"present" installs and configures Folianto; "absent" stops and removes it but keeps
+          the config, data and backup folders.'
+        default: present
+        choices:
+          - present
+          - absent
+      folianto_user:
+        type: str
+        description: Service user for rootless Podman. In rootful container mode Folianto runs as UID
+          990 of the image and the role creates no user; in native mode the package creates the user "folianto".
+        default: folianto
+      folianto_group:
+        type: str
+        description: Group of the service user.
+        default: folianto
+      folianto_user_home:
+        type: str
+        description: Home of the service user; holds its container images and systemd user units.
+        default: /var/lib/folianto
+      folianto_user_create:
+        type: bool
+        description: Create the user and group (rootless Podman).
+        default: true
+      folianto_user_system:
+        type: bool
+        description: Create a system account. The role adds subordinate UID and GID ranges when they are
+          missing.
+        default: true
+      folianto_user_uid:
+        type: raw
+        description: Fixed UID and GID of the service user; empty lets the system choose.
+        default: ''
+      folianto_group_gid:
+        type: raw
+        description: Fixed GID of the service group; empty lets the system choose.
+        default: ''
+      folianto_config_dir:
+        type: str
+        description: Configuration ("config"), state ("data") and backups. In container mode the role
+          creates subfolders for each service below these (for example DATA_DIR/folianto, DATA_DIR/postgres);
+          in native mode they are used directly by the systemd units.
+        default: /etc/folianto
+      folianto_data_dir:
+        type: str
+        description: Data folder (database files, Folianto state).
+        default: /var/lib/folianto
+      folianto_backup_dir:
+        type: str
+        description: Folder for the backups Folianto makes (pg_dump files).
+        default: /var/backups/folianto
+      folianto_cookie_secure:
+        type: bool
+        description: Set when Folianto is reached over HTTPS (session cookie only over HTTPS).
+        default: false
+      folianto_public_url:
+        type: str
+        description: Public base URL, for example https://folianto.example.org.
+        default: ''
+      folianto_log_level:
+        type: str
+        description: Log level of Folianto.
+        default: INFO
+        choices:
+          - DEBUG
+          - INFO
+          - WARNING
+          - ERROR
+          - CRITICAL
+      folianto_log_format:
+        type: str
+        description: Log format of Folianto.
+        default: text
+        choices:
+          - text
+          - json
+      folianto_settings:
+        type: dict
+        description: 'Any further FOLIANTO_* setting, without the prefix, for example:'
+        default: {}
+      folianto_database_mode:
+        type: str
+        description: '"container": run PostgreSQL (with pgvector) next to Folianto. Container mode only.
+          "external": use an existing PostgreSQL server. Always the case in native mode.'
+        default: container
+        choices:
+          - container
+          - external
+      folianto_database_host:
+        type: str
+        description: Host of the external PostgreSQL server.
+        default: localhost
+      folianto_database_port:
+        type: int
+        description: Port of the external PostgreSQL server.
+        default: 5432
+      folianto_database_name:
+        type: str
+        description: Database name.
+        default: folianto
+      folianto_database_user:
+        type: str
+        description: Database role.
+        default: folianto
+      folianto_database_password:
+        type: str
+        description: Required. Store it in Ansible Vault.
+        default: ''
+        no_log: true
+      folianto_database_url:
+        type: str
+        description: Full SQLAlchemy URL; overrides the five settings above when set.
+        default: ''
+        no_log: true
+      folianto_postgres_image:
+        type: str
+        description: 'Bundled PostgreSQL (folianto_database_mode: container).'
+        default: docker.io/pgvector/pgvector:pg18-trixie
+      folianto_postgres_config_dir:
+        type: str
+        description: Host folder mounted at /etc/postgresql in the PostgreSQL container (postgresql.conf,
+          conf.d/).
+      folianto_postgres_data_dir:
+        type: str
+        description: Host folder holding the PostgreSQL data.
+      folianto_postgres_settings:
+        type: dict
+        description: 'Server settings, written to POSTGRES_CONFIG_DIR/conf.d/50-ansible.conf, for example:'
+        default: {}
+      folianto_container_engine:
+        type: str
+        description: '"docker" or "podman".'
+        default: podman
+        choices:
+          - docker
+          - podman
+      folianto_container_engine_install:
+        type: bool
+        description: Install the engine and Compose from the distribution's packages. Set to false when
+          the engine is managed elsewhere, for example by geerlingguy.docker.
+        default: true
+      folianto_container_rootless:
+        type: bool
+        description: Run the containers as folianto_user with rootless Podman (systemd user service, linger).
+          Podman only.
+        default: false
+      folianto_container_userns:
+        type: str
+        description: 'User namespace of the Folianto containers (userns_mode). Empty: "keep-id:uid=990,gid=990"
+          in rootless mode, so the image''s user is the service user on the host; none in rootful mode.'
+        default: ''
+      folianto_podman_compose_provider:
+        type: str
+        description: 'Compose implementation for Podman: "podman-compose" or "docker-compose" (talks to
+          the Podman API socket).'
+        default: podman-compose
+        choices:
+          - podman-compose
+          - docker-compose
+      folianto_image:
+        type: str
+        description: Folianto container image, without tag.
+        default: ghcr.io/tak289/folianto
+      folianto_image_tag:
+        type: str
+        description: Tag of the Folianto image.
+      folianto_image_pull_policy:
+        type: str
+        description: '"missing" or "always" (pull on every start).'
+        default: missing
+        choices:
+          - missing
+          - always
+      folianto_publish_address:
+        type: str
+        description: Where the web interface is published. With a bundled or external web server, keep
+          the loopback address so Folianto is only reachable through the web server.
+        default: 127.0.0.1
+      folianto_publish_port:
+        type: int
+        description: Port on which the web interface is published (container) or served (native).
+        default: 8000
+      folianto_libraries:
+        type: list
+        description: 'Document folders, mounted read-only at /libraries/NAME:'
+        default: []
+        elements: dict
+        options:
+          name:
+            type: str
+            required: true
+            description: Folder name below /libraries in the container.
+          path:
+            type: path
+            required: true
+            description: Folder on the host, mounted read-only.
+          selinux_relabel:
+            type: bool
+            default: false
+            description: Relabel the folder for container access (":z"). Never on network shares or system
+              folders.
+      folianto_compose_project:
+        type: str
+        description: Additional settings for the compose project (Compose project name and systemd unit).
+        default: folianto
+      folianto_service_name:
+        type: str
+        description: Name of the systemd unit that runs the Compose project.
+        default: folianto-compose
+      folianto_webserver_mode:
+        type: str
+        description: '"container": run Caddy in front of Folianto (HTTP, or automatic HTTPS for a public
+          name). "external": an existing web server on the host proxies to the published port; see "none":     no
+          web server; Folianto is reached at the published address and port. Native mode supports "external"
+          and "none".'
+        default: container
+        choices:
+          - container
+          - external
+          - none
+      folianto_webserver_site_address:
+        type: str
+        description: Address Caddy serves; ":80" for plain HTTP, a DNS name for automatic HTTPS.
+        default: :80
+      folianto_webserver_image:
+        type: str
+        description: Caddy image for folianto_webserver_mode container.
+        default: docker.io/library/caddy:2
+      folianto_webserver_http_port:
+        type: int
+        description: Host port for HTTP of the bundled web server.
+        default: 80
+      folianto_webserver_https_port:
+        type: int
+        description: Host port for HTTPS of the bundled web server.
+        default: 443
+      folianto_webserver_bind_address:
+        type: str
+        description: Host address the bundled web server listens on.
+        default: 0.0.0.0
+      folianto_webserver_vhost:
+        type: str
+        description: 'With folianto_webserver_mode: external, write a site configuration for an installed
+          "nginx" or "apache"; "none" leaves the web server alone.'
+        default: none
+        choices:
+          - none
+          - nginx
+          - apache
+      folianto_webserver_server_name:
+        type: str
+        description: server_name / ServerName of the site written for an external web server.
+      folianto_webserver_listen_ipv6:
+        type: bool
+        description: Also listen on IPv6 in the nginx site.
+        default: true
+      folianto_webserver_client_max_body_size:
+        type: str
+        description: Upload size limit in the proxy.
+        default: 512m
+      folianto_native_package_source:
+        type: str
+        description: 'Where the native package comes from. obs: the Folianto repository on the openSUSE
+          Build Service (updates through the package manager); release: the package file of the GitHub
+          release; url: folianto_native_package_url; file: folianto_native_package_file from the controller;
+          repository: a repository already configured on the host.'
+        default: obs
+        choices:
+          - obs
+          - release
+          - url
+          - file
+          - repository
+      folianto_obs_repository_url:
+        type: str
+        description: ''
+        default: https://download.opensuse.org/repositories/home:/Takker:/folianto
+      folianto_obs_distribution:
+        type: str
+        description: 'OBS distribution folder, for example Debian_13, xUbuntu_24.04, Fedora_44, openSUSE_Tumbleweed
+          or openSUSE_Leap_16.0. Empty: derived from the host''s facts.'
+        default: ''
+      folianto_native_package_state:
+        type: str
+        description: 'With "obs" or "repository": "present" installs once, "latest" upgrades on every
+          run.'
+        default: present
+        choices:
+          - present
+          - latest
+      folianto_native_release_url:
+        type: str
+        description: Base URL of the release downloads (folianto_native_package_source release).
+      folianto_native_package_url:
+        type: str
+        description: URL of a package file (folianto_native_package_source url).
+        default: ''
+      folianto_native_package_file:
+        type: str
+        description: Package file on the controller (folianto_native_package_source file).
+        default: ''
+      folianto_native_services_enabled:
+        type: bool
+        description: Enable and start the systemd units (folianto.service, folianto-worker.service).
+        default: true
+      folianto_verify:
+        type: bool
+        description: Wait until GET /api/v1/health answers after starting.
+        default: true
+      folianto_verify_timeout:
+        type: int
+        description: Seconds to wait for the health check.
+        default: 180

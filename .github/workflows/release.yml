@@ -1,0 +1,32 @@
+---
+name: Release
+
+# Imports a tagged version into Ansible Galaxy. Needs the repository secret GALAXY_API_KEY.
+"on":
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  galaxy:
+    name: Import into Ansible Galaxy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install Ansible
+        run: pip install ansible-core
+
+      - name: Import the role
+        run: >-
+          ansible-galaxy role import --api-key "$GALAXY_API_KEY"
+          --branch "${GITHUB_REF_NAME}" "${GITHUB_REPOSITORY_OWNER}" "${GITHUB_REPOSITORY#*/}"
+        env:
+          GALAXY_API_KEY: ${{ secrets.GALAXY_API_KEY }}

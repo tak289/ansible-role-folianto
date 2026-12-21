@@ -1,0 +1,53 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check the health endpoint through Caddy
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/api/v1/health
+      register: health
+      until: health is succeeded
+      retries: 30
+      delay: 5
+
+    - name: Read the systemd unit state
+      ansible.builtin.systemd_service:
+        name: folianto-compose.service
+      register: unit
+      failed_when: unit.status.ActiveState != 'active'
+
+    - name: Find the PostgreSQL container
+      ansible.builtin.command: podman ps -q --filter label=com.docker.compose.service=postgres
+      register: postgres_id
+      changed_when: false
+
+    - name: Find the Folianto container
+      ansible.builtin.command: podman ps -q --filter label=com.docker.compose.service=app
+      register: app_id
+      changed_when: false
+
+    - name: Check the PostgreSQL setting from conf.d
+      ansible.builtin.command: >-
+        podman exec {{ postgres_id.stdout }} psql -U folianto -d folianto -tAc "SHOW shared_buffers"
+      register: shared_buffers
+      changed_when: false
+      failed_when: shared_buffers.stdout | trim != '64MB'
+
+    - name: Check that the library is mounted read-only
+      ansible.builtin.command: podman exec {{ app_id.stdout }} touch /libraries/sample/x
+      register: touch
+      changed_when: false
+      failed_when: touch.rc == 0
+
+    - name: Check owner and mode of the data folder
+      ansible.builtin.stat:
+        path: /var/lib/folianto/folianto
+      register: data_dir
+      failed_when: data_dir.stat.uid != 990 or data_dir.stat.mode != '0750'
+
+    - name: Check the mode of the configuration file
+      ansible.builtin.stat:
+        path: /etc/folianto/folianto/folianto.env
+      register: env_file
+      failed_when: env_file.stat.mode != '0600'

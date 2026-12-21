@@ -1,0 +1,15 @@
+---
+__folianto_docker_packages:
+  - moby-engine
+  - docker-compose
+__folianto_podman_packages:
+  - podman
+  - passt
+  - fuse-overlayfs
+  - shadow-utils
+__folianto_podman_compose_packages:
+  podman-compose: [podman-compose]
+  docker-compose: [docker-compose]
+__folianto_nginx_vhost_path: /etc/nginx/conf.d/folianto.conf
+__folianto_apache_vhost_path: /etc/httpd/conf.d/folianto.conf
+__folianto_apache_service: httpd
