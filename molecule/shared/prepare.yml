@@ -14,6 +14,22 @@
         cache_valid_time: 600
       when: ansible_facts['os_family'] == 'Debian'
 
+    # Some test images ship the system D-Bus socket disabled (Fedora 44), unlike a real
+    # installation. Podman's systemd cgroup manager needs it ("crun: cannot open sd-bus").
+    - name: Check for the system D-Bus socket unit
+      ansible.builtin.stat:
+        path: /usr/lib/systemd/system/dbus.socket
+      register: dbus_socket_unit
+
+    - name: Start the system D-Bus socket
+      ansible.builtin.systemd_service:
+        name: dbus.socket
+        state: started
+        enabled: true
+      when:
+        - dbus_socket_unit.stat.exists
+        - not (molecule_rootless | default(false) | bool)
+
     - name: Create the Docker configuration folder
       ansible.builtin.file:
         path: /etc/docker
