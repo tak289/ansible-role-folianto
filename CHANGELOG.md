@@ -24,6 +24,8 @@ All notable changes to this role are documented here. The format follows
 
 - Check mode of the native install: python3-debian for the apt source, and no package install
   from an OBS repository that is not added yet.
+- Apache proxy modules on openSUSE, which has no `apachectl` for `apache2_module`: enabled
+  with SUSE's `a2enmod`.
 
 ## [0.1.2] - 2026-12-21
 
