@@ -7,6 +7,12 @@
     # access to the registries. Set MOLECULE_IMAGES_ARCHIVE to its path on the controller.
     images_archive: "{{ lookup('ansible.builtin.env', 'MOLECULE_IMAGES_ARCHIVE') }}"
     host_postgres: "{{ molecule_host_postgres | default(false) }}"
+  handlers:
+    - name: Reload PostgreSQL
+      ansible.builtin.systemd_service:
+        name: postgresql
+        state: reloaded
+
   tasks:
     - name: Update the apt cache
       ansible.builtin.apt:
@@ -71,6 +77,18 @@
             name: postgresql
             state: started
             enabled: true
+
+        # openSUSE creates the cluster on the first start, with ident logins over TCP.
+        - name: Allow password logins over TCP (SUSE)
+          ansible.builtin.replace:
+            path: /var/lib/pgsql/data/pg_hba.conf
+            regexp: '^(host\s+all\s+all\s+\S+\s+)ident$'
+            replace: '\1scram-sha-256'
+          when: ansible_facts['os_family'] == 'Suse'
+          notify: Reload PostgreSQL
+
+        - name: Apply the login settings before the database role is used
+          ansible.builtin.meta: flush_handlers
 
         - name: Create the database role and database
           ansible.builtin.shell: |
