@@ -1,0 +1,6 @@
+*.retry
+.cache/
+.ansible/
+__pycache__/
+.tox/
+.venv/

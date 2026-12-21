@@ -1,0 +1,23 @@
+---
+- name: Create the folder for the registry credentials
+  ansible.builtin.file:
+    path: "{{ __folianto_registry_authfile | trim | dirname }}"
+    state: directory
+    owner: "{{ __folianto_config_owner }}"
+    group: "{{ __folianto_config_group }}"
+    mode: "0700"
+  when: folianto_container_engine == 'podman'
+
+- name: Log in to the registry
+  ansible.builtin.command:
+    argv: "{{ [folianto_container_engine, 'login'] + __folianto_authfile_args
+      + ['--username', folianto_registry_username, '--password-stdin', folianto_registry] }}"
+    stdin: "{{ folianto_registry_password }}"
+  become: "{{ __folianto_rootless | bool }}"
+  become_user: "{{ folianto_user }}"
+  environment: "{{ __folianto_systemd_environment }}"
+  changed_when: false
+  no_log: true
+  vars:
+    __folianto_authfile_args: >-
+      {{ ['--authfile', __folianto_registry_authfile | trim] if folianto_container_engine == 'podman' else [] }}

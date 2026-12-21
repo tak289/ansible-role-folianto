@@ -1,0 +1,47 @@
+---
+- name: Install Docker
+  when: folianto_container_engine == 'docker'
+  block:
+    - name: Check for an installed Docker
+      ansible.builtin.command: docker --version
+      register: __folianto_docker_present
+      changed_when: false
+      failed_when: false
+
+    # An existing Docker (for example docker-ce from docker.com) is kept; installing the
+    # distribution's package next to it would conflict.
+    - name: Install Docker from the distribution
+      ansible.builtin.package:
+        name: "{{ __folianto_docker_packages }}"
+        state: present
+      when: __folianto_docker_present.rc != 0
+
+    - name: Start Docker
+      ansible.builtin.systemd_service:
+        name: docker.service
+        enabled: true
+        state: started
+
+- name: Install Podman and its Compose provider
+  ansible.builtin.package:
+    name: "{{ __folianto_podman_packages + __folianto_podman_compose_packages[folianto_podman_compose_provider] }}"
+    state: present
+  when: folianto_container_engine == 'podman'
+
+- name: Find Docker Compose
+  ansible.builtin.include_tasks: container/compose-command.yml
+  when: __folianto_needs_docker_compose | bool
+
+- name: Install Docker Compose v2 from the distribution
+  ansible.builtin.package:
+    name: "{{ __folianto_docker_compose_packages }}"
+    state: present
+  when:
+    - __folianto_needs_docker_compose | bool
+    - not __folianto_docker_compose_v2 | bool
+
+- name: Install ACL tools so Ansible can become the unprivileged service user
+  ansible.builtin.package:
+    name: acl
+    state: present
+  when: __folianto_rootless | bool

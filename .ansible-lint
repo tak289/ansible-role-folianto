@@ -1,0 +1,10 @@
+---
+profile: production
+strict: true
+
+exclude_paths:
+  - .cache/
+  - .github/
+
+mock_roles:
+  - tak289.folianto

@@ -1,0 +1,180 @@
+---
+# Defaults for the folianto role. Every variable is documented in README.md and validated
+# by meta/argument_specs.yml.
+
+# --- Installation method ------------------------------------------------------------------
+
+# "container": run Folianto with Docker or Podman and Compose.
+# "native": install the distribution package (Folianto only; no database, no web server).
+folianto_install_method: container
+
+# Folianto version. Container mode uses it as the image tag, native mode as package version.
+folianto_version: "0.9.0"
+
+# "present" installs and configures Folianto; "absent" stops and removes it but keeps the
+# config, data and backup folders.
+folianto_state: present
+
+# --- Service user and folders -------------------------------------------------------------
+
+# Service user for rootless Podman. In rootful container mode Folianto runs as UID 990 of the
+# image and the role creates no user; in native mode the package creates the user "folianto".
+folianto_user: folianto
+folianto_group: folianto
+# Home of the service user; holds its container images and systemd user units.
+folianto_user_home: /var/lib/folianto
+# Create the user and group (rootless Podman).
+folianto_user_create: true
+# Create a system account. The role adds subordinate UID and GID ranges when they are missing.
+folianto_user_system: true
+# Fixed UID and GID of the service user; empty lets the system choose.
+folianto_user_uid: ""
+folianto_group_gid: ""
+
+# Configuration ("config"), state ("data") and backups. In container mode the role creates
+# subfolders for each service below these (for example DATA_DIR/folianto, DATA_DIR/postgres);
+# in native mode they are used directly by the systemd units.
+folianto_config_dir: /etc/folianto
+folianto_data_dir: /var/lib/folianto
+folianto_backup_dir: /var/backups/folianto
+
+# --- Folianto settings (written to folianto.env) ------------------------------------------
+
+# Backups: Folianto writes them to folianto_backup_dir; manual backups and the schedule are
+# managed in its web interface (administration page) and stored in the database.
+
+# Set when Folianto is reached over HTTPS (session cookie only over HTTPS).
+folianto_cookie_secure: false
+# Public base URL, for example https://folianto.example.org.
+folianto_public_url: ""
+folianto_log_level: INFO
+folianto_log_format: text
+
+# Any further FOLIANTO_* setting, without the prefix, for example:
+#   folianto_settings:
+#     ocr_languages: deu+eng
+#     embedding_url: http://ollama.internal:11434/v1
+folianto_settings: {}
+
+# --- Database -----------------------------------------------------------------------------
+
+# "container": run PostgreSQL (with pgvector) next to Folianto. Container mode only.
+# "external": use an existing PostgreSQL server. Always the case in native mode.
+folianto_database_mode: container
+folianto_database_host: localhost
+folianto_database_port: 5432
+folianto_database_name: folianto
+folianto_database_user: folianto
+# Required. Store it in Ansible Vault.
+folianto_database_password: ""
+# Full SQLAlchemy URL; overrides the five settings above when set.
+folianto_database_url: ""
+
+# Bundled PostgreSQL (folianto_database_mode: container).
+folianto_postgres_image: docker.io/pgvector/pgvector:pg18-trixie
+folianto_postgres_config_dir: "{{ folianto_config_dir }}/postgres"
+folianto_postgres_data_dir: "{{ folianto_data_dir }}/postgres"
+# Server settings, written to POSTGRES_CONFIG_DIR/conf.d/50-ansible.conf, for example:
+#   folianto_postgres_settings:
+#     shared_buffers: 512MB
+#     work_mem: 16MB
+folianto_postgres_settings: {}
+
+# --- Container mode -----------------------------------------------------------------------
+
+# "docker" or "podman".
+folianto_container_engine: podman
+# Install the engine and Compose from the distribution's packages. Set to false when the
+# engine is managed elsewhere, for example by geerlingguy.docker.
+folianto_container_engine_install: true
+# Run the containers as folianto_user with rootless Podman (systemd user service, linger).
+# Podman only.
+folianto_container_rootless: false
+# User namespace of the Folianto containers (userns_mode). Empty: "keep-id:uid=990,gid=990" in
+# rootless mode, so the image's user is the service user on the host; none in rootful mode.
+folianto_container_userns: ""
+# Compose implementation for Podman: "podman-compose" or "docker-compose" (talks to the
+# Podman API socket).
+folianto_podman_compose_provider: podman-compose
+
+folianto_image: ghcr.io/tak289/folianto
+folianto_image_tag: "{{ folianto_version }}"
+# Registry login, for images that need one (for example a GitHub Container Registry package
+# that is not public: a personal access token with read:packages as password). Keep the
+# password in Ansible Vault. Empty username: no login.
+folianto_registry: "{{ folianto_image.split('/')[0] }}"
+folianto_registry_username: ""
+folianto_registry_password: ""
+# "missing" or "always" (pull on every start).
+folianto_image_pull_policy: missing
+
+# Where the web interface is published. With a bundled or external web server, keep the
+# loopback address so Folianto is only reachable through the web server.
+folianto_publish_address: 127.0.0.1
+folianto_publish_port: 8000
+
+# Document folders, mounted read-only at /libraries/NAME:
+#   folianto_libraries:
+#     - name: manuals
+#       path: /srv/documents/manuals
+#     - name: invoices
+#       path: /srv/documents/invoices
+#       selinux_relabel: true   # adds ":z"; never on network shares or shared system folders
+folianto_libraries: []
+
+# Additional settings for the compose project (Compose project name and systemd unit).
+folianto_compose_project: folianto
+folianto_service_name: folianto-compose
+
+# --- Web server ---------------------------------------------------------------------------
+
+# "container": run Caddy in front of Folianto (HTTP, or automatic HTTPS for a public name).
+# "external": an existing web server on the host proxies to the published port; see
+#             folianto_webserver_vhost to let the role write its site configuration.
+# "none":     no web server; Folianto is reached at the published address and port.
+# Native mode supports "external" and "none".
+folianto_webserver_mode: container
+
+# Address Caddy serves; ":80" for plain HTTP, a DNS name for automatic HTTPS.
+folianto_webserver_site_address: ":80"
+folianto_webserver_image: docker.io/library/caddy:2
+folianto_webserver_http_port: 80
+folianto_webserver_https_port: 443
+folianto_webserver_bind_address: 0.0.0.0
+
+# With folianto_webserver_mode: external, write a site configuration for an installed
+# "nginx" or "apache"; "none" leaves the web server alone.
+folianto_webserver_vhost: none
+folianto_webserver_server_name: "{{ ansible_facts['fqdn'] | default('localhost') }}"
+# Also listen on IPv6 in the nginx site.
+folianto_webserver_listen_ipv6: true
+# Upload size limit in the proxy.
+folianto_webserver_client_max_body_size: 512m
+
+# --- Native mode --------------------------------------------------------------------------
+
+# "obs":        add the Folianto package repository on the openSUSE Build Service and install
+#               from it, so the system's package manager keeps Folianto up to date.
+# "release":    download the package of folianto_version from the GitHub release.
+# "url":        install the package from folianto_native_package_url.
+# "file":       copy folianto_native_package_file from the controller and install it.
+# "repository": install "folianto" from a package repository already configured on the host.
+folianto_native_package_source: obs
+folianto_obs_repository_url: https://download.opensuse.org/repositories/home:/Takker:/folianto
+# OBS distribution folder, for example Debian_13, xUbuntu_24.04, Fedora_44,
+# openSUSE_Tumbleweed or openSUSE_Leap_16.0. Empty: derived from the host's facts.
+folianto_obs_distribution: ""
+# With "obs" or "repository": "present" installs once, "latest" upgrades on every run.
+folianto_native_package_state: present
+folianto_native_release_url: "https://github.com/tak289/folianto/releases/download/v{{ folianto_version }}"
+folianto_native_package_url: ""
+folianto_native_package_file: ""
+
+# Enable and start the systemd units (folianto.service, folianto-worker.service).
+folianto_native_services_enabled: true
+
+# --- Checks -------------------------------------------------------------------------------
+
+# Wait until GET /api/v1/health answers after starting.
+folianto_verify: true
+folianto_verify_timeout: 180

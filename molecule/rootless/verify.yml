@@ -1,0 +1,51 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check the health endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/api/v1/health
+      register: health
+      until: health is succeeded
+      retries: 30
+      delay: 5
+
+    - name: Read the service user's account
+      ansible.builtin.getent:
+        database: passwd
+        key: folianto
+
+    - name: Check that the user service is active
+      ansible.builtin.systemd_service:
+        name: folianto-compose.service
+        scope: user
+      register: unit
+      failed_when: unit.status.ActiveState != 'active'
+      become: true
+      become_user: folianto
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['getent_passwd']['folianto'][1] }}"
+
+    - name: Check that no rootful containers run
+      ansible.builtin.command: podman ps -q
+      register: rootful
+      changed_when: false
+      failed_when: rootful.stdout | length > 0
+
+    - name: Check that data and backups belong to the service user
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /srv/folianto/data/folianto
+        - /srv/folianto/backup
+      register: dirs
+      failed_when: dirs.stat.pw_name != 'folianto'
+
+    - name: Check that Folianto wrote into its data folder as the service user
+      ansible.builtin.find:
+        paths: /srv/folianto/data/folianto
+        file_type: any
+        recurse: true
+      register: data_files
+      failed_when: data_files.files | rejectattr('pw_name', 'equalto', 'folianto') | list | length > 0

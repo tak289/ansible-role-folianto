@@ -1,0 +1,14 @@
+---
+- name: Find Docker Compose
+  ansible.builtin.include_tasks: container/compose-command.yml
+
+- name: Check that Compose v2 is available
+  ansible.builtin.assert:
+    that: __folianto_docker_compose_v2 | bool
+    fail_msg: >-
+      Docker Compose v2 is required (found
+      {{ __folianto_docker_compose_standalone.stdout | default('none') | trim or 'none' }}).
+      Install the Compose plugin, for example with Docker from docker.com (role
+      geerlingguy.docker), or set folianto_container_engine_install to true on a distribution
+      that packages Compose v2.
+    quiet: true

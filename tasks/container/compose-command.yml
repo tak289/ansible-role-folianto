@@ -1,0 +1,21 @@
+---
+- name: Check for the Docker Compose plugin
+  ansible.builtin.command: docker compose version --short
+  register: __folianto_docker_compose_plugin
+  changed_when: false
+  failed_when: false
+
+- name: Check for a standalone docker-compose
+  ansible.builtin.command: docker-compose version --short
+  register: __folianto_docker_compose_standalone
+  changed_when: false
+  failed_when: false
+
+- name: Use the Compose plugin or a standalone docker-compose v2
+  ansible.builtin.set_fact:
+    __folianto_docker_compose_v2: >-
+      {{ __folianto_docker_compose_plugin.rc == 0
+         or (__folianto_docker_compose_standalone.rc == 0
+             and __folianto_docker_compose_standalone.stdout | trim is version('2.0', '>=')) }}
+    __folianto_docker_compose_command: >-
+      {{ 'docker compose' if __folianto_docker_compose_plugin.rc == 0 else 'docker-compose' }}

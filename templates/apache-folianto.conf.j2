@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+<VirtualHost *:80>
+    ServerName {{ folianto_webserver_server_name }}
+
+    LimitRequestBody {{ folianto_webserver_client_max_body_size | upper | human_to_bytes }}
+    ProxyPreserveHost On
+    ProxyTimeout 300
+    RequestHeader set X-Forwarded-Proto expr=%{REQUEST_SCHEME}
+    ProxyPass / http://{{ __folianto_local_address_wrapped | trim }}:{{ folianto_publish_port }}/
+    ProxyPassReverse / http://{{ __folianto_local_address_wrapped | trim }}:{{ folianto_publish_port }}/
+</VirtualHost>

@@ -1,0 +1,36 @@
+---
+- name: Check variable combinations
+  ansible.builtin.assert:
+    that:
+      - folianto_install_method == 'native' or folianto_container_engine == 'podman'
+        or not (folianto_container_rootless | bool)
+      - folianto_install_method == 'container' or folianto_database_mode == 'external'
+      - folianto_install_method == 'container' or folianto_webserver_mode != 'container'
+      - folianto_install_method == 'container' or folianto_config_dir == '/etc/folianto'
+      - folianto_state == 'absent' or folianto_database_url | length > 0
+        or folianto_database_password | length > 0
+      - folianto_libraries | map(attribute='name') | unique | length == folianto_libraries | length
+      - folianto_libraries | map(attribute='name') | select('match', '^[A-Za-z0-9][A-Za-z0-9._-]*$')
+        | list | length == folianto_libraries | length
+    fail_msg: >-
+      Invalid combination: rootless needs Podman; native mode needs folianto_database_mode
+      external, a web server mode of external or none, and folianto_config_dir /etc/folianto
+      (fixed by the package); a database password or URL is required; library names must be
+      unique and consist of letters, digits, dots, dashes and underscores.
+    quiet: true
+
+- name: Check that the native package exists for this machine
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['architecture'] == 'x86_64'
+      - ansible_facts['pkg_mgr'] in ['apt', 'dnf', 'dnf5', 'zypper', 'pacman']
+      - folianto_native_package_source != 'obs' or ansible_facts['pkg_mgr'] != 'pacman'
+    fail_msg: >-
+      Folianto packages are built for x86_64 with apt, dnf, zypper or pacman; this host has
+      {{ ansible_facts['architecture'] }} and {{ ansible_facts['pkg_mgr'] }}. On Arch Linux use
+      folianto_native_package_source release (or the AUR package folianto-bin).
+    quiet: true
+  when:
+    - folianto_install_method == 'native'
+    - folianto_state == 'present'
+    - folianto_native_package_source != 'repository'

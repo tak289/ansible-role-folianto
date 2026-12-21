@@ -1,0 +1,45 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check the health endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/api/v1/health
+      register: health
+      until: health is succeeded
+      retries: 30
+      delay: 5
+
+    - name: Check the health endpoint through Apache
+      ansible.builtin.uri:
+        url: http://127.0.0.1/api/v1/health
+        headers:
+          Host: folianto.test
+
+    - name: Read the configuration
+      ansible.builtin.slurp:
+        src: /etc/folianto/folianto.env
+      register: env_file
+
+    - name: Check the configuration
+      ansible.builtin.assert:
+        that:
+          - "'FOLIANTO_DATA_DIR=/srv/folianto/data' in config"
+          - "'FOLIANTO_BACKUP_DIR=/srv/folianto/backup' in config"
+          - "'@localhost:5432/folianto' in config"
+          - "'FOLIANTO_BACKUP_SCHEDULE' not in config"
+      vars:
+        config: "{{ env_file.content | b64decode }}"
+
+    - name: Check that the services may write to the custom folders
+      ansible.builtin.systemd_service:
+        name: folianto.service
+      register: unit
+      failed_when: "'/srv/folianto/backup' not in unit.status.ReadWritePaths"
+
+    - name: Check that the worker runs
+      ansible.builtin.systemd_service:
+        name: folianto-worker.service
+      register: worker
+      failed_when: worker.status.ActiveState != 'active'

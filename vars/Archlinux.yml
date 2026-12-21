@@ -1,0 +1,16 @@
+---
+__folianto_docker_packages:
+  - docker
+# Compose v2, installed only when neither the plugin nor a v2 docker-compose is present.
+__folianto_docker_compose_packages:
+  - docker-compose
+__folianto_podman_packages:
+  - podman
+  - passt
+  - fuse-overlayfs
+__folianto_podman_compose_packages:
+  podman-compose: [podman-compose]
+  docker-compose: []
+__folianto_nginx_vhost_path: /etc/nginx/conf.d/folianto.conf
+__folianto_apache_vhost_path: /etc/httpd/conf/extra/folianto.conf
+__folianto_apache_service: httpd

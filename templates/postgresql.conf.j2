@@ -1,0 +1,17 @@
+# {{ ansible_managed }}
+# Base configuration of the bundled PostgreSQL server. Put your own settings into
+# conf.d/*.conf; files are read in alphabetical order, so 90-local.conf overrides
+# 50-ansible.conf (written from folianto_postgres_settings).
+
+listen_addresses = '*'
+max_connections = 100
+shared_buffers = 128MB
+dynamic_shared_memory_type = posix
+max_wal_size = 1GB
+min_wal_size = 80MB
+log_timezone = 'UTC'
+datestyle = 'iso, mdy'
+timezone = 'UTC'
+default_text_search_config = 'pg_catalog.simple'
+
+include_dir = 'conf.d'

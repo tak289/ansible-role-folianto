@@ -1,0 +1,41 @@
+---
+- name: Restart folianto
+  ansible.builtin.systemd_service:
+    name: "{{ __folianto_unit_name }}"
+    scope: "{{ 'user' if __folianto_rootless | bool else 'system' }}"
+    daemon_reload: true
+    state: restarted
+  become: "{{ __folianto_rootless | bool }}"
+  become_user: "{{ folianto_user }}"
+  environment: "{{ __folianto_systemd_environment }}"
+  when:
+    - folianto_install_method == 'container'
+    - folianto_state == 'present'
+    - not (__folianto_service_started.changed | default(false))
+
+- name: Restart folianto native
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    daemon_reload: true
+    state: restarted
+  loop: "{{ __folianto_native_units }}"
+  when:
+    - folianto_install_method == 'native'
+    - folianto_state == 'present'
+    - folianto_native_services_enabled | bool
+
+- name: Check the nginx configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+  listen: Reload nginx
+
+- name: Reload the nginx service
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: reloaded
+  listen: Reload nginx
+
+- name: Reload apache
+  ansible.builtin.systemd_service:
+    name: "{{ __folianto_apache_service }}"
+    state: reloaded

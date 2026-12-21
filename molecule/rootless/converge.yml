@@ -1,0 +1,29 @@
+---
+# Rootless Podman under a service user, bundled PostgreSQL, no web server.
+- name: Converge
+  hosts: all
+  vars:
+    folianto_install_method: container
+    folianto_container_engine: podman
+    folianto_container_rootless: true
+    folianto_database_password: molecule-secret
+    # A locally built image can be tested with MOLECULE_FOLIANTO_IMAGE and MOLECULE_FOLIANTO_TAG.
+    folianto_image: >-
+      {{ lookup('ansible.builtin.env', 'MOLECULE_FOLIANTO_IMAGE') | default('ghcr.io/tak289/folianto', true) }}
+    folianto_image_tag: >-
+      {{ lookup('ansible.builtin.env', 'MOLECULE_FOLIANTO_TAG') | default(folianto_version, true) }}
+    folianto_webserver_mode: none
+    folianto_config_dir: /srv/folianto/config
+    folianto_data_dir: /srv/folianto/data
+    folianto_backup_dir: /srv/folianto/backup
+    folianto_libraries:
+      - name: manuals
+        path: /srv/documents/manuals
+  pre_tasks:
+    - name: Create a library folder
+      ansible.builtin.file:
+        path: /srv/documents/manuals
+        state: directory
+        mode: "0755"
+  roles:
+    - role: tak289.folianto
