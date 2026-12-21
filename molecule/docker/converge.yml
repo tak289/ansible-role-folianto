@@ -19,5 +19,7 @@
     folianto_webserver_server_name: folianto.test
     folianto_publish_port: 8010
     folianto_webserver_listen_ipv6: false
-  roles:
-    - role: tak289.folianto
+  tasks:
+    - name: Run the role
+      ansible.builtin.include_role:
+        name: tak289.folianto
