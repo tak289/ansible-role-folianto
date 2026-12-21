@@ -20,7 +20,7 @@ jobs:
     name: Lint
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           path: tak289.folianto
 
@@ -67,7 +67,7 @@ jobs:
           - {scenario: native, distro: fedora44, experimental: true}
           - {scenario: native, distro: opensuseleap16, experimental: true}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           path: tak289.folianto
 
@@ -93,7 +93,7 @@ jobs:
     # Rootless Podman needs a real host; the job runs the role on the disposable runner itself.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           path: tak289.folianto
 
