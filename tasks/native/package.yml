@@ -7,7 +7,9 @@
   ansible.builtin.package:
     name: folianto
     state: "{{ folianto_native_package_state }}"
-  when: folianto_native_package_source in ['obs', 'repository']
+  when:
+    - folianto_native_package_source in ['obs', 'repository']
+    - __folianto_obs_repository_ready | default(true) | bool
   notify: Restart folianto native
 
 - name: Install a package file

@@ -9,6 +9,7 @@ __folianto_podman_packages:
   - passt
   - fuse-overlayfs
   - shadow-utils
+__folianto_podman_compose_provider_default: podman-compose
 __folianto_podman_compose_packages:
   podman-compose: [podman-compose]
   docker-compose: []

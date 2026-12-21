@@ -16,6 +16,14 @@ All notable changes to this role are documented here. The format follows
 ### Changed
 
 - `folianto_version` defaults to 0.11.1.
+- `folianto_podman_compose_provider` defaults to empty: `podman-compose`, or `docker-compose`
+  on openSUSE Leap 16, which has no podman-compose package.
+- If the Compose unit fails to start, the role shows its journal and the container states.
+
+### Fixed
+
+- Check mode of the native install: python3-debian for the apt source, and no package install
+  from an OBS repository that is not added yet.
 
 ## [0.1.2] - 2026-12-21
 

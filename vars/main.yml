@@ -50,11 +50,14 @@ __folianto_unit_dir: >-
 __folianto_podman_socket: >-
   {{ ('/run/user/' ~ (__folianto_uid | default('')) ~ '/podman/podman.sock') if __folianto_rootless | bool
      else '/run/podman/podman.sock' }}
+__folianto_podman_compose_provider: >-
+  {{ folianto_podman_compose_provider if folianto_podman_compose_provider | length > 0
+     else __folianto_podman_compose_provider_default }}
 __folianto_uses_podman_socket: "{{ folianto_container_engine == 'podman'
-  and folianto_podman_compose_provider == 'docker-compose' }}"
+  and __folianto_podman_compose_provider == 'docker-compose' }}"
 # Docker, or Podman with docker-compose against its API socket, need Docker Compose v2.
 __folianto_needs_docker_compose: "{{ folianto_container_engine == 'docker'
-  or folianto_podman_compose_provider == 'docker-compose' }}"
+  or __folianto_podman_compose_provider == 'docker-compose' }}"
 __folianto_compose_command: >-
   {{ (__folianto_docker_compose_command | default('docker compose')) if __folianto_needs_docker_compose | bool
      else 'podman-compose' }}

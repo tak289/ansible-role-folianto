@@ -44,8 +44,6 @@ jobs:
     name: ${{ matrix.scenario }} on ${{ matrix.distro }}
     needs: lint
     runs-on: ubuntu-24.04
-    # Native packages come from the openSUSE Build Service, which is not populated yet.
-    continue-on-error: ${{ matrix.experimental || false }}
     strategy:
       fail-fast: false
       matrix:
@@ -62,10 +60,10 @@ jobs:
           - {scenario: docker, distro: debian13}
           - {scenario: docker, distro: fedora44}
           # Native package with PostgreSQL and Apache on the host
-          - {scenario: native, distro: debian13, experimental: true}
-          - {scenario: native, distro: ubuntu2404, experimental: true}
-          - {scenario: native, distro: fedora44, experimental: true}
-          - {scenario: native, distro: opensuseleap16, experimental: true}
+          - {scenario: native, distro: debian13}
+          - {scenario: native, distro: ubuntu2404}
+          - {scenario: native, distro: fedora44}
+          - {scenario: native, distro: opensuseleap16}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -101,8 +99,10 @@ jobs:
         with:
           python-version: "3.13"
 
+      # Molecule loads the default scenario's configuration in every run, so its docker driver
+      # must be installed although this scenario does not use it.
       - name: Install the tools
-        run: pip install ansible-core 'molecule>=25'
+        run: pip install ansible-core 'molecule>=25' 'molecule-plugins[docker]'
 
       - name: Run Molecule
         run: >-
