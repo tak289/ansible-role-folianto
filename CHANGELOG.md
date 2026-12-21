@@ -18,7 +18,7 @@ All notable changes to this role are documented here. The format follows
 - `folianto_version` defaults to 0.11.1.
 - `folianto_podman_compose_provider` defaults to empty: `podman-compose`, or `docker-compose`
   on openSUSE Leap 16, which has no podman-compose package.
-- If the Compose unit fails to start, the role shows its journal and the container states.
+- If Folianto fails to start, the role shows the units' journal (and the container states).
 
 ### Fixed
 
@@ -26,6 +26,8 @@ All notable changes to this role are documented here. The format follows
   from an OBS repository that is not added yet.
 - Apache proxy modules on openSUSE, which has no `apachectl` for `apache2_module`: enabled
   with SUSE's `a2enmod`.
+- Rootless Podman: the Compose unit sets `XDG_RUNTIME_DIR` itself, as the user manager may
+  carry another user's value from `/etc/environment`.
 
 ## [0.1.2] - 2026-12-21
 
