@@ -26,8 +26,8 @@ All notable changes to this role are documented here. The format follows
   from an OBS repository that is not added yet.
 - Apache proxy modules on openSUSE, which has no `apachectl` for `apache2_module`: enabled
   with SUSE's `a2enmod`.
-- Rootless Podman: the Compose unit sets `XDG_RUNTIME_DIR` itself, as the user manager may
-  carry another user's value from `/etc/environment`.
+- Rootless Podman: the Compose unit sets `XDG_RUNTIME_DIR` and `XDG_CONFIG_HOME` itself, as
+  the user manager may carry another user's values from `/etc/environment`.
 
 ## [0.1.2] - 2026-12-21
 
