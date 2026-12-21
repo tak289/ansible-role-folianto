@@ -69,11 +69,29 @@
       when: __folianto_native_custom_dirs | length == 0
       notify: Restart folianto native
 
-    - name: Enable and start the services
-      ansible.builtin.systemd_service:
-        name: "{{ item }}"
-        daemon_reload: true
-        enabled: "{{ folianto_native_services_enabled | bool }}"
-        state: "{{ 'started' if folianto_native_services_enabled | bool else omit }}"
-      loop: "{{ __folianto_native_units }}"
-      ignore_errors: "{{ ansible_check_mode }}"  # the units arrive with the package
+    - name: Start Folianto, show the logs if it fails
+      block:
+        - name: Enable and start the services
+          ansible.builtin.systemd_service:
+            name: "{{ item }}"
+            daemon_reload: true
+            enabled: "{{ folianto_native_services_enabled | bool }}"
+            state: "{{ 'started' if folianto_native_services_enabled | bool else omit }}"
+          loop: "{{ __folianto_native_units }}"
+          ignore_errors: "{{ ansible_check_mode }}"  # the units arrive with the package
+      rescue:
+        - name: Collect the units' log
+          ansible.builtin.command:
+            cmd: >-
+              journalctl --no-pager --lines 100
+              {{ __folianto_native_units | map('regex_replace', '^', '--unit ') | join(' ') }}
+          register: __folianto_service_log
+          changed_when: false
+          failed_when: false
+
+        - name: Fail with the units' log
+          ansible.builtin.fail:
+            msg: |-
+              {{ ansible_failed_result.msg | default('Folianto did not start') }}
+              {{ __folianto_service_log.stdout }}
+              {{ __folianto_service_log.stderr }}

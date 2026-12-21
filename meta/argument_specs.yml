@@ -266,9 +266,11 @@ argument_specs:
       folianto_podman_compose_provider:
         type: str
         description: 'Compose implementation for Podman: "podman-compose" or "docker-compose" (talks to
-          the Podman API socket).'
-        default: podman-compose
+          the Podman API socket). Empty: podman-compose, or docker-compose where the distribution does
+          not package podman-compose (openSUSE Leap 16).'
+        default: ''
         choices:
+          - ''
           - podman-compose
           - docker-compose
       folianto_image:

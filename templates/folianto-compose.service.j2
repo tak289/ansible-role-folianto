@@ -30,6 +30,11 @@ WorkingDirectory={{ folianto_config_dir }}
 {% if folianto_container_engine == 'podman' and folianto_registry_username | length > 0 %}
 Environment=REGISTRY_AUTH_FILE={{ __folianto_registry_authfile | trim }}
 {% endif %}
+{% if __folianto_rootless | bool %}
+# The user manager may carry another user's XDG folders from /etc/environment.
+Environment=XDG_RUNTIME_DIR=/run/user/{{ __folianto_uid }}
+Environment=XDG_CONFIG_HOME={{ __folianto_home | default(folianto_user_home) }}/.config
+{% endif %}
 {% if __folianto_uses_podman_socket | bool %}
 Environment=DOCKER_HOST=unix://{{ __folianto_podman_socket | trim }}
 {% endif %}

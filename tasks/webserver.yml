@@ -17,7 +17,31 @@
         name: "{{ item }}"
         state: present
       loop: [proxy, proxy_http, headers]
-      when: ansible_facts['os_family'] in ['Debian', 'Suse']
+      when: ansible_facts['os_family'] == 'Debian'
+      notify: Reload apache
+
+    # openSUSE has no apachectl, which apache2_module needs; its a2enmod edits
+    # /etc/sysconfig/apache2 and can query a module with -q.
+    - name: Check the Apache proxy modules (SUSE)
+      ansible.builtin.command:
+        cmd: a2enmod -q {{ item }}
+      loop: [proxy, proxy_http, headers]
+      register: __folianto_apache_modules
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: ansible_facts['os_family'] == 'Suse'
+
+    - name: Enable the Apache proxy modules (SUSE)
+      ansible.builtin.command:
+        cmd: a2enmod {{ item.item }}
+      loop: "{{ __folianto_apache_modules.results | default([]) }}"
+      loop_control:
+        label: "{{ item.item }}"
+      changed_when: true
+      when:
+        - ansible_facts['os_family'] == 'Suse'
+        - item.rc | default(1) != 0
       notify: Reload apache
 
     - name: Write the Apache site

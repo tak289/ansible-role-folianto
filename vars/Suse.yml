@@ -9,6 +9,9 @@ __folianto_podman_packages:
   - passt
   - fuse-overlayfs
   - shadow
+# openSUSE Leap 16 has no podman-compose package; use Docker Compose against the Podman socket.
+__folianto_podman_compose_provider_default: >-
+  {{ 'docker-compose' if ansible_facts['distribution'] == 'openSUSE Leap' else 'podman-compose' }}
 __folianto_podman_compose_packages:
   podman-compose: [python3-podman-compose]
   docker-compose: []

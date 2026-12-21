@@ -26,7 +26,9 @@
 
 - name: Install Podman and its Compose provider
   ansible.builtin.package:
-    name: "{{ __folianto_podman_packages + __folianto_podman_compose_packages[folianto_podman_compose_provider] }}"
+    name: >-
+      {{ __folianto_podman_packages
+         + __folianto_podman_compose_packages[__folianto_podman_compose_provider | trim] }}
     state: present
   when: folianto_container_engine == 'podman'
 

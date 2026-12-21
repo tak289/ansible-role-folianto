@@ -135,8 +135,9 @@ folianto_container_rootless: false
 # rootless mode, so the image's user is the service user on the host; none in rootful mode.
 folianto_container_userns: ""
 # Compose implementation for Podman: "podman-compose" or "docker-compose" (talks to the
-# Podman API socket).
-folianto_podman_compose_provider: podman-compose
+# Podman API socket). Empty: podman-compose, or docker-compose where the distribution does not
+# package podman-compose (openSUSE Leap 16).
+folianto_podman_compose_provider: ""
 
 folianto_image: ghcr.io/tak289/folianto
 folianto_image_tag: "{{ folianto_version }}"

@@ -157,7 +157,7 @@ host network, so they reach it without opening PostgreSQL to the container netwo
 | `folianto_container_engine` | `podman` | `podman` or `docker` |
 | `folianto_container_engine_install` | `true` | Install the engine and Compose from the distribution |
 | `folianto_container_rootless` | `false` | Rootless Podman under `folianto_user` |
-| `folianto_podman_compose_provider` | `podman-compose` | Or `docker-compose`, talking to the Podman socket |
+| `folianto_podman_compose_provider` | `""` | `podman-compose`, or `docker-compose` talking to the Podman socket; empty: `podman-compose`, on openSUSE Leap 16 (no podman-compose package) `docker-compose` |
 | `folianto_image` | `ghcr.io/tak289/folianto` | Image, tag from `folianto_image_tag` (default `folianto_version`) |
 | `folianto_registry_username`, `folianto_registry_password` | `""` | Log in to `folianto_registry` (derived from the image) before pulling, e.g. a token with `read:packages` for a non-public GitHub package |
 | `folianto_publish_address`, `folianto_publish_port` | `127.0.0.1`, `8000` | Where Folianto itself listens on the host |

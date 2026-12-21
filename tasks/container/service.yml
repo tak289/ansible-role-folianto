@@ -17,17 +17,57 @@
     mode: "0644"
   notify: Restart folianto
 
-- name: Enable and start Folianto
-  ansible.builtin.systemd_service:
-    name: "{{ __folianto_unit_name }}"
-    scope: "{{ 'user' if __folianto_rootless | bool else 'system' }}"
-    daemon_reload: true
-    enabled: true
-    state: started
-  become: "{{ __folianto_rootless | bool }}"
-  become_user: "{{ folianto_user }}"
-  environment: "{{ __folianto_systemd_environment }}"
-  register: __folianto_service_started
-  # In check mode the unit file and the user's systemd instance may not exist yet.
-  when: not (ansible_check_mode and __folianto_user_missing | default(false) | bool)
-  ignore_errors: "{{ ansible_check_mode }}"
+- name: Start Folianto, show the logs if it fails
+  block:
+    - name: Enable and start Folianto
+      ansible.builtin.systemd_service:
+        name: "{{ __folianto_unit_name }}"
+        scope: "{{ 'user' if __folianto_rootless | bool else 'system' }}"
+        daemon_reload: true
+        enabled: true
+        state: started
+      become: "{{ __folianto_rootless | bool }}"
+      become_user: "{{ folianto_user }}"
+      environment: "{{ __folianto_systemd_environment }}"
+      register: __folianto_service_started
+      # In check mode the unit file and the user's systemd instance may not exist yet.
+      when: not (ansible_check_mode and __folianto_user_missing | default(false) | bool)
+      ignore_errors: "{{ ansible_check_mode }}"
+  rescue:
+    # As root, which can read the journal of user units as well; --user-unit would only match
+    # root's own units.
+    - name: Collect the unit's log
+      ansible.builtin.command:
+        cmd: >-
+          journalctl --no-pager --lines 100
+          {{ ('_SYSTEMD_USER_UNIT=' ~ __folianto_unit_name ~ ' + USER_UNIT=' ~ __folianto_unit_name)
+             if __folianto_rootless | bool else ('--unit ' ~ __folianto_unit_name) }}
+      register: __folianto_service_log
+      changed_when: false
+      failed_when: false
+
+    - name: Collect the container states
+      ansible.builtin.command:
+        cmd: >-
+          {{ folianto_container_engine }} ps --all
+          --filter label=com.docker.compose.project={{ folianto_compose_project }}
+        chdir: /
+      become: "{{ __folianto_rootless | bool }}"
+      become_user: "{{ folianto_user }}"
+      environment: >-
+        {{ __folianto_systemd_environment
+           | combine({'HOME': __folianto_home | default(folianto_user_home),
+                      'XDG_CONFIG_HOME': (__folianto_home | default(folianto_user_home)) ~ '/.config'})
+           if __folianto_rootless | bool else {} }}
+      register: __folianto_container_states
+      changed_when: false
+      failed_when: false
+
+    - name: Fail with the unit's log
+      ansible.builtin.fail:
+        msg: |-
+          {{ ansible_failed_result.msg | default('Folianto did not start') }}
+          {{ __folianto_service_log.stdout }}
+          {{ __folianto_service_log.stderr }}
+          {{ __folianto_container_states.stdout | default('') }}
+          {{ __folianto_container_states.stderr | default('') }}
