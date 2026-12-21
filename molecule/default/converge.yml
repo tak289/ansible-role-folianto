@@ -41,5 +41,7 @@
         path: /srv/documents/sample
         state: directory
         mode: "0755"
-  roles:
-    - role: tak289.folianto
+  tasks:
+    - name: Run the role
+      ansible.builtin.include_role:
+        name: tak289.folianto
