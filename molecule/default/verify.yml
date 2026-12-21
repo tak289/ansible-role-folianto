@@ -55,3 +55,26 @@
         path: /etc/folianto/folianto/folianto.env
       register: env_file
       failed_when: env_file.stat.mode != '0600'
+
+    - name: Read the configuration file
+      ansible.builtin.slurp:
+        src: /etc/folianto/folianto/folianto.env
+      register: env_content
+
+    - name: Check the LDAP settings
+      vars:
+        env_text: "{{ env_content.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - "'FOLIANTO_LDAP_URL=\"ldap://ldap.example.org\"' in env_text"
+          - "'FOLIANTO_LDAP_START_TLS=true' in env_text"
+          - "'FOLIANTO_LDAP_CA_CERT=/etc/folianto/ldap-ca.pem' in env_text"
+          - "'FOLIANTO_LDAP_REQUIRED_GROUP=\"Folianto Users\"' in env_text"
+          - "'FOLIANTO_LDAP_GROUP_FILTER=\"(|(objectClass=groupOfNames)' in env_text"
+        quiet: true
+
+    - name: Check the LDAP CA file
+      ansible.builtin.stat:
+        path: /etc/folianto/folianto/ldap-ca.pem
+      register: ldap_ca
+      failed_when: not ldap_ca.stat.exists or ldap_ca.stat.mode != '0644'

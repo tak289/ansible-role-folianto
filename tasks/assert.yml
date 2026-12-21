@@ -12,11 +12,19 @@
       - folianto_libraries | map(attribute='name') | unique | length == folianto_libraries | length
       - folianto_libraries | map(attribute='name') | select('match', '^[A-Za-z0-9][A-Za-z0-9._-]*$')
         | list | length == folianto_libraries | length
+      - not (folianto_ldap_enabled | bool) or (folianto_ldap_url is match('^ldaps?://')
+        and folianto_ldap_user_base | length > 0)
+      - not (folianto_ldap_enabled | bool) or folianto_ldap_group_base | length > 0
+        or (folianto_ldap_required_group | length == 0 and folianto_ldap_admin_group | length == 0)
+      - not (folianto_ldap_enabled | bool) or (folianto_ldap_bind_dn | length > 0)
+        == (folianto_ldap_bind_password | length > 0)
     fail_msg: >-
       Invalid combination: rootless needs Podman; native mode needs folianto_database_mode
       external, a web server mode of external or none, and folianto_config_dir /etc/folianto
       (fixed by the package); a database password or URL is required; library names must be
-      unique and consist of letters, digits, dots, dashes and underscores.
+      unique and consist of letters, digits, dots, dashes and underscores; LDAP needs an
+      ldap:// or ldaps:// URL and a user base, a group base for a required or administrator
+      group, and a bind DN and password together.
     quiet: true
 
 - name: Check that the native package exists for this machine

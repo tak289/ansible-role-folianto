@@ -9,6 +9,16 @@
   diff: false  # holds the database password
   notify: Restart folianto
 
+- name: Write the CA certificates for LDAP
+  ansible.builtin.copy:
+    content: "{{ folianto_ldap_ca_cert | trim }}\n"
+    dest: "{{ __folianto_app_config_dir }}/ldap-ca.pem"
+    owner: "{{ __folianto_config_owner }}"
+    group: "{{ __folianto_config_group }}"
+    mode: "0644"
+  when: folianto_ldap_enabled | bool and folianto_ldap_ca_cert | length > 0
+  notify: Restart folianto
+
 - name: Write the PostgreSQL configuration
   when: folianto_database_mode == 'container'
   block:

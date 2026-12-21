@@ -9,7 +9,7 @@
 folianto_install_method: container
 
 # Folianto version. Container mode uses it as the image tag, native mode as package version.
-folianto_version: "0.9.0"
+folianto_version: "0.11.1"
 
 # "present" installs and configures Folianto; "absent" stops and removes it but keeps the
 # config, data and backup folders.
@@ -55,6 +55,47 @@ folianto_log_format: text
 #     ocr_languages: deu+eng
 #     embedding_url: http://ollama.internal:11434/v1
 folianto_settings: {}
+
+# --- LDAP login ---------------------------------------------------------------------------
+
+# Users log in with their LDAP account; Folianto groups named like their LDAP groups follow
+# the directory. Local accounts (the first administrator) keep working. Needs Folianto 0.11.0
+# or later; see https://tak289.github.io/folianto/ldap/ for how logins and groups work.
+folianto_ldap_enabled: false
+# ldaps://ldap.example.org or ldap://ldap.example.org (with folianto_ldap_start_tls).
+folianto_ldap_url: ""
+folianto_ldap_start_tls: false
+folianto_ldap_tls_verify: true
+# PEM certificates of a private CA. The role writes them to ldap-ca.pem in Folianto's
+# configuration folder; empty uses the system's CA bundle.
+folianto_ldap_ca_cert: ""
+# Service account for searching users and groups; empty searches anonymously. Keep the
+# password in Ansible Vault.
+folianto_ldap_bind_dn: ""
+folianto_ldap_bind_password: ""
+# Required when LDAP is enabled.
+folianto_ldap_user_base: ""
+folianto_ldap_user_filter: "(objectClass=inetOrgPerson)"
+folianto_ldap_username_attribute: uid
+folianto_ldap_display_name_attribute: cn
+# Without a group base, no groups are read.
+folianto_ldap_group_base: ""
+folianto_ldap_group_filter: >-
+  (|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames)(objectClass=posixGroup))
+folianto_ldap_group_name_attribute: cn
+# Empty: member and uniqueMember (by DN) and memberUid (by user name). Set one of them to use
+# only that attribute.
+folianto_ldap_group_member_attribute: ""
+# Only members of this LDAP group may log in; empty: every user found.
+folianto_ldap_required_group: ""
+# Members of this LDAP group are administrators; empty leaves the flag to the web interface.
+folianto_ldap_admin_group: ""
+folianto_ldap_auto_provision: true
+folianto_ldap_sync_groups: true
+folianto_ldap_create_groups: false
+# How often the worker re-checks LDAP users; 0 switches it off.
+folianto_ldap_sync_interval_minutes: 15
+folianto_ldap_timeout_seconds: 10
 
 # --- Database -----------------------------------------------------------------------------
 

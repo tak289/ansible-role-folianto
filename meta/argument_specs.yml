@@ -22,7 +22,7 @@ argument_specs:
         type: str
         description: Folianto version. Container mode uses it as the image tag, native mode as package
           version.
-        default: 0.9.0
+        default: 0.11.1
       folianto_state:
         type: str
         description: '"present" installs and configures Folianto; "absent" stops and removes it but keeps
@@ -104,6 +104,94 @@ argument_specs:
         type: dict
         description: 'Any further FOLIANTO_* setting, without the prefix, for example:'
         default: {}
+      folianto_ldap_enabled:
+        type: bool
+        description: Let users log in with LDAP accounts (Folianto 0.11.0 or later).
+        default: false
+      folianto_ldap_url:
+        type: str
+        description: "LDAP server, ldaps://host or ldap://host."
+        default: ''
+      folianto_ldap_start_tls:
+        type: bool
+        description: "Upgrade an ldap:// connection with StartTLS."
+        default: false
+      folianto_ldap_tls_verify:
+        type: bool
+        description: Check the LDAP server certificate.
+        default: true
+      folianto_ldap_ca_cert:
+        type: str
+        description: PEM certificates of a private CA, written to ldap-ca.pem; empty uses the system CA bundle.
+        default: ''
+      folianto_ldap_bind_dn:
+        type: str
+        description: Service account for searches; empty searches anonymously.
+        default: ''
+      folianto_ldap_bind_password:
+        type: str
+        description: Password of the service account (keep it in Ansible Vault).
+        default: ''
+      folianto_ldap_user_base:
+        type: str
+        description: Where users are searched; required with LDAP.
+        default: ''
+      folianto_ldap_user_filter:
+        type: str
+        description: Which entries are users.
+        default: "(objectClass=inetOrgPerson)"
+      folianto_ldap_username_attribute:
+        type: str
+        description: Attribute with the login name.
+        default: uid
+      folianto_ldap_display_name_attribute:
+        type: str
+        description: Attribute with the display name.
+        default: cn
+      folianto_ldap_group_base:
+        type: str
+        description: Where groups are searched; empty reads no groups.
+        default: ''
+      folianto_ldap_group_filter:
+        type: str
+        description: Which entries are groups.
+        default: "(|(objectClass=groupOfNames)(objectClass=groupOfUniqueNames)(objectClass=posixGroup))"
+      folianto_ldap_group_name_attribute:
+        type: str
+        description: Attribute with the group name.
+        default: cn
+      folianto_ldap_group_member_attribute:
+        type: str
+        description: Only this member attribute (member, uniqueMember or memberUid); empty uses all three.
+        default: ''
+      folianto_ldap_required_group:
+        type: str
+        description: Only members of this LDAP group may log in.
+        default: ''
+      folianto_ldap_admin_group:
+        type: str
+        description: Members of this LDAP group are administrators.
+        default: ''
+      folianto_ldap_auto_provision:
+        type: bool
+        description: Create users on their first login.
+        default: true
+      folianto_ldap_sync_groups:
+        type: bool
+        description: Folianto groups named like LDAP groups follow the directory.
+        default: true
+      folianto_ldap_create_groups:
+        type: bool
+        description: Create missing Folianto groups for a user's LDAP groups.
+        default: false
+      folianto_ldap_sync_interval_minutes:
+        type: int
+        description: How often the worker re-checks LDAP users; 0 switches it off.
+        default: 15
+      folianto_ldap_timeout_seconds:
+        type: int
+        description: Timeout for connecting and searching.
+        default: 10
       folianto_database_mode:
         type: str
         description: '"container": run PostgreSQL (with pgvector) next to Folianto. Container mode only.

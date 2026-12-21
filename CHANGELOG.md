@@ -6,6 +6,17 @@ All notable changes to this role are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- LDAP login: `folianto_ldap_*` variables for every `FOLIANTO_LDAP_*` setting of Folianto
+  0.11.0 (server, TLS and private CA, service account, user and group search, required and
+  administrator group, group synchronisation). The CA certificates are written to
+  `ldap-ca.pem` next to `folianto.env`, and the role checks the LDAP variables before it runs.
+
+### Changed
+
+- `folianto_version` defaults to 0.11.1.
+
 ## [0.1.2] - 2026-12-21
 
 ### Added

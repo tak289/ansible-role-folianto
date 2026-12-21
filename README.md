@@ -44,7 +44,7 @@ most important ones:
 | Variable | Default | Description |
 |---|---|---|
 | `folianto_install_method` | `container` | `container` or `native` |
-| `folianto_version` | `0.9.0` | Image tag (container) or release (native packages from GitHub) |
+| `folianto_version` | `0.11.1` | Image tag (container) or release (native packages from GitHub) |
 | `folianto_state` | `present` | `absent` stops and removes Folianto; configuration, data and backups stay |
 
 ### Folders
@@ -92,6 +92,49 @@ services write to them.
 
 Backups are made by Folianto itself. Whether and when they run is set on its administration
 page; the role only provides the backup folder.
+
+### LDAP login
+
+Users log in to Folianto with their LDAP account, and Folianto groups named like their LDAP groups
+follow the directory (library access is given to Folianto groups). Local accounts, such as the
+first administrator, keep working. Needs Folianto 0.11.0 or later; the
+[Folianto documentation](https://tak289.github.io/folianto/ldap/) explains logins and groups.
+
+| Variable | Default | Description |
+|---|---|---|
+| `folianto_ldap_enabled` | `false` | Turn LDAP login on |
+| `folianto_ldap_url` | `""` | `ldaps://host` or `ldap://host` |
+| `folianto_ldap_start_tls` | `false` | StartTLS on an `ldap://` URL |
+| `folianto_ldap_tls_verify` | `true` | Check the server certificate |
+| `folianto_ldap_ca_cert` | `""` | PEM of a private CA; written to `ldap-ca.pem` in the configuration folder |
+| `folianto_ldap_bind_dn`, `folianto_ldap_bind_password` | `""` | Service account (password in Vault); empty: anonymous search |
+| `folianto_ldap_user_base` | `""` | Where users are searched (required) |
+| `folianto_ldap_user_filter` | `(objectClass=inetOrgPerson)` | Which entries are users |
+| `folianto_ldap_username_attribute`, `folianto_ldap_display_name_attribute` | `uid`, `cn` | Login name and display name |
+| `folianto_ldap_group_base` | `""` | Where groups are searched; empty: no groups |
+| `folianto_ldap_group_filter` | groupOfNames, groupOfUniqueNames or posixGroup | Which entries are groups |
+| `folianto_ldap_group_name_attribute` | `cn` | Group name |
+| `folianto_ldap_group_member_attribute` | `""` | `member`, `uniqueMember` or `memberUid`; empty: all three |
+| `folianto_ldap_required_group` | `""` | Only its members may log in |
+| `folianto_ldap_admin_group` | `""` | Its members are administrators |
+| `folianto_ldap_auto_provision` | `true` | Create users on their first login |
+| `folianto_ldap_sync_groups` | `true` | Groups named like LDAP groups follow the directory |
+| `folianto_ldap_create_groups` | `false` | Create missing Folianto groups |
+| `folianto_ldap_sync_interval_minutes` | `15` | Background re-check of LDAP users; `0`: off |
+| `folianto_ldap_timeout_seconds` | `10` | Connect and search timeout |
+
+```yaml
+folianto_ldap_enabled: true
+folianto_ldap_url: ldaps://ldap.example.org
+folianto_ldap_bind_dn: cn=folianto,ou=services,dc=example,dc=org
+folianto_ldap_bind_password: "{{ vault_folianto_ldap_password }}"
+folianto_ldap_user_base: ou=people,dc=example,dc=org
+folianto_ldap_group_base: ou=groups,dc=example,dc=org
+folianto_ldap_required_group: folianto
+```
+
+In container mode Folianto must reach the LDAP server from inside its container: use a name or
+address that resolves there, not `localhost`.
 
 ### Database
 

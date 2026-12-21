@@ -19,6 +19,16 @@
       loop: "{{ [folianto_data_dir, folianto_backup_dir]
         | reject('in', [__folianto_native_data_dir, __folianto_native_backup_dir]) | list }}"
 
+    - name: Write the CA certificates for LDAP
+      ansible.builtin.copy:
+        content: "{{ folianto_ldap_ca_cert | trim }}\n"
+        dest: /etc/folianto/ldap-ca.pem
+        owner: root
+        group: root
+        mode: "0644"
+      when: folianto_ldap_enabled | bool and folianto_ldap_ca_cert | length > 0
+      notify: Restart folianto native
+
     - name: Write the configuration
       ansible.builtin.template:
         src: folianto.env.j2

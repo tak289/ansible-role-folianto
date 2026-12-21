@@ -19,6 +19,19 @@
       log_min_duration_statement: 2000
     folianto_extra_hosts:
       - "folianto-host.test:host-gateway"
+    # Written to the configuration only; nothing logs in during the test.
+    folianto_ldap_enabled: true
+    folianto_ldap_url: ldap://ldap.example.org
+    folianto_ldap_start_tls: true
+    folianto_ldap_ca_cert: |
+      -----BEGIN CERTIFICATE-----
+      bW9sZWN1bGU=
+      -----END CERTIFICATE-----
+    folianto_ldap_bind_dn: cn=folianto,ou=services,dc=example,dc=org
+    folianto_ldap_bind_password: molecule-ldap-secret
+    folianto_ldap_user_base: ou=people,dc=example,dc=org
+    folianto_ldap_group_base: ou=groups,dc=example,dc=org
+    folianto_ldap_required_group: Folianto Users
     folianto_libraries:
       - name: sample
         path: /srv/documents/sample
