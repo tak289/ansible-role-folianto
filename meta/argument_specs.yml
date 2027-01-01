@@ -132,6 +132,7 @@ argument_specs:
         type: str
         description: Password of the service account (keep it in Ansible Vault).
         default: ''
+        no_log: true
       folianto_ldap_user_base:
         type: str
         description: Where users are searched; required with LDAP.
