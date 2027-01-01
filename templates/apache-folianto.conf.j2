@@ -5,6 +5,8 @@
     LimitRequestBody {{ folianto_webserver_client_max_body_size | upper | human_to_bytes }}
     ProxyPreserveHost On
     ProxyTimeout 300
+    # mod_proxy adds the client's address; drop what the client sent itself.
+    RequestHeader unset X-Forwarded-For
     RequestHeader set X-Forwarded-Proto expr=%{REQUEST_SCHEME}
     ProxyPass / http://{{ __folianto_local_address_wrapped | trim }}:{{ folianto_publish_port }}/
     ProxyPassReverse / http://{{ __folianto_local_address_wrapped | trim }}:{{ folianto_publish_port }}/

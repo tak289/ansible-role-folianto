@@ -1,4 +1,10 @@
 # {{ ansible_managed }}
+{% if __folianto_host_network | bool %}
+{
+	# With the host network no port is published, so Caddy itself limits the address.
+	default_bind {{ __folianto_webserver_bind_address }}
+}
+{% endif %}
 {{ folianto_webserver_site_address }} {
 	encode zstd gzip
 	request_body {
