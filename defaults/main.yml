@@ -217,6 +217,9 @@ folianto_native_package_state: present
 folianto_native_release_url: "https://github.com/tak289/folianto/releases/download/v{{ folianto_version }}"
 folianto_native_package_url: ""
 folianto_native_package_file: ""
+# Checksum of the downloaded package ("release" and "url"), for example "sha256:0123...". Empty:
+# for "release", the SHA256SUMS of the release (Folianto after 0.13.0); for "url", no check.
+folianto_native_package_checksum: ""
 
 # Enable and start the systemd units (folianto.service, folianto-worker.service).
 folianto_native_services_enabled: true

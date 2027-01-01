@@ -6,6 +6,11 @@ All notable changes to this role are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `folianto_native_package_checksum`: checksum of a downloaded package. Without it, downloads
+  from a GitHub release after 0.13.0 are compared with the `SHA256SUMS` of the release.
+
 ### Security
 
 - The LDAP bind password is marked as secret, so Ansible no longer shows it in verbose output.
