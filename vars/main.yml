@@ -93,6 +93,11 @@ __folianto_native_custom_dirs: "{{ [folianto_data_dir, folianto_backup_dir]
   | reject('in', [__folianto_native_data_dir, __folianto_native_backup_dir]) | list }}"
 __folianto_pkg_mgr: "{{ 'dnf' if ansible_facts['pkg_mgr'] in ['dnf', 'dnf5', 'yum'] else ansible_facts['pkg_mgr'] }}"
 __folianto_native_package_name: "{{ __folianto_native_package_files[__folianto_pkg_mgr] | default('') }}"
+__folianto_native_package_checksum: >-
+  {{ folianto_native_package_checksum if folianto_native_package_checksum | length > 0
+     else (('sha256:' ~ folianto_native_release_url ~ '/SHA256SUMS')
+           if folianto_native_package_source == 'release' and folianto_version is version('0.13.0', '>')
+           else '') }}
 __folianto_native_package_file_name: >-
   {{ (folianto_native_package_file | basename) if folianto_native_package_source == 'file'
      else ((folianto_native_package_url | urlsplit('path') | basename) if folianto_native_package_source == 'url'

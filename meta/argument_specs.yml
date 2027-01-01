@@ -437,6 +437,11 @@ argument_specs:
         type: str
         description: Package file on the controller (folianto_native_package_source file).
         default: ''
+      folianto_native_package_checksum:
+        type: str
+        description: Checksum of the downloaded package, for example sha256:0123...; empty uses the
+          SHA256SUMS of the release (folianto_native_package_source release, Folianto after 0.13.0).
+        default: ''
       folianto_native_services_enabled:
         type: bool
         description: Enable and start the systemd units (folianto.service, folianto-worker.service).

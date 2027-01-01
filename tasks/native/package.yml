@@ -29,6 +29,7 @@
           {{ (folianto_native_release_url ~ '/' ~ __folianto_native_package_name)
              if folianto_native_package_source == 'release' else folianto_native_package_url }}
         dest: "/var/cache/folianto-ansible/{{ __folianto_native_package_file_name }}"
+        checksum: "{{ __folianto_native_package_checksum | default(omit, true) }}"
         owner: root
         group: root
         mode: "0644"
@@ -65,7 +66,7 @@
       ansible.builtin.dnf:
         name: "/var/cache/folianto-ansible/{{ __folianto_native_package_file_name }}"
         state: present
-        disable_gpg_check: true  # release packages are not signed; the download uses HTTPS
+        disable_gpg_check: true  # release packages are not signed; see folianto_native_package_checksum
       when:
         - __folianto_pkg_mgr == 'dnf'
         - __folianto_package_file_ready | bool
@@ -75,7 +76,7 @@
       community.general.zypper:
         name: "/var/cache/folianto-ansible/{{ __folianto_native_package_file_name }}"
         state: present
-        disable_gpg_check: true  # release packages are not signed; the download uses HTTPS
+        disable_gpg_check: true  # release packages are not signed; see folianto_native_package_checksum
       when:
         - __folianto_pkg_mgr == 'zypper'
         - __folianto_package_file_ready | bool

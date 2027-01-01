@@ -223,12 +223,20 @@ certificates; add TLS in your web server configuration and set `folianto_cookie_
 | `folianto_native_package_source` | `obs` | `obs`, `release`, `url`, `file` or `repository` |
 | `folianto_obs_repository_url` | `https://download.opensuse.org/repositories/home:/Takker:/folianto` | OBS project |
 | `folianto_obs_distribution` | from facts | e.g. `Debian_13`, `xUbuntu_24.04`, `Fedora_44`, `openSUSE_Leap_16.0` |
+| `folianto_native_package_checksum` | `""` | Checksum of the download for `release` and `url`, e.g. `sha256:0123...`; empty: see below |
 | `folianto_native_package_state` | `present` | `latest` upgrades on every run |
 | `folianto_native_services_enabled` | `true` | Enable and start `folianto.service` and `folianto-worker.service` |
 
 `obs` adds the signed repository of the openSUSE Build Service, so updates come with the
 system's updates. `release` downloads the package of `folianto_version` from the GitHub
 release (also the way to go on Arch Linux, besides the AUR package `folianto-bin`).
+
+The packages of a release are not signed. For releases after 0.13.0 the role compares the
+download with the `SHA256SUMS` of the release. That finds damaged downloads, but not a release
+that someone replaced as a whole; to rule that out, check the package once as described in
+[Folianto's documentation](https://tak289.github.io/folianto/security/#checking-downloads) and
+pin its checksum with `folianto_native_package_checksum`. `url` downloads are checked only with
+that variable.
 
 ## Dependencies
 
