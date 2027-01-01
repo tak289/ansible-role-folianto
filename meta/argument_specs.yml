@@ -76,13 +76,26 @@ argument_specs:
         description: Folder for the backups Folianto makes (pg_dump files).
         default: /var/backups/folianto
       folianto_cookie_secure:
-        type: bool
-        description: Set when Folianto is reached over HTTPS (session cookie only over HTTPS).
-        default: false
+        type: raw
+        description: Send the session cookie over HTTPS only (true or false); empty derives it from
+          folianto_public_url and, at each login, from what the reverse proxy reports.
+        default: ''
       folianto_public_url:
         type: str
         description: Public base URL, for example https://folianto.example.org.
         default: ''
+      folianto_setup_code:
+        type: str
+        description: Code that the setup page asks for (at least 8 characters, keep it in Ansible Vault);
+          empty lets Folianto make one up.
+        default: ''
+        no_log: true
+      folianto_trusted_proxies:
+        type: list
+        elements: str
+        description: Reverse proxies whose forwarding headers Folianto believes (addresses, networks or
+          "*"); empty derives them when the role writes the proxy configuration.
+        default: []
       folianto_log_level:
         type: str
         description: Log level of Folianto.
@@ -374,8 +387,9 @@ argument_specs:
         default: 443
       folianto_webserver_bind_address:
         type: str
-        description: Host address the bundled web server listens on.
-        default: 0.0.0.0
+        description: Host address the bundled web server listens on; empty is 0.0.0.0 with HTTPS and
+          127.0.0.1 with plain HTTP.
+        default: ''
       folianto_webserver_vhost:
         type: str
         description: 'With folianto_webserver_mode: external, write a site configuration for an installed

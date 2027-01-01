@@ -86,9 +86,14 @@ services write to them.
 | Variable | Default | Description |
 |---|---|---|
 | `folianto_public_url` | `""` | Public base URL, e.g. `https://folianto.example.org` |
-| `folianto_cookie_secure` | `false` | Set to `true` behind HTTPS |
+| `folianto_cookie_secure` | `""` | Session cookie over HTTPS only; empty: `true` if the public URL starts with `https://`, otherwise decided at each login |
+| `folianto_setup_code` | `""` | Code for the setup page (at least 8 characters, in Vault); empty: see below |
 | `folianto_log_level`, `folianto_log_format` | `INFO`, `text` | Logging |
 | `folianto_settings` | `{}` | Any other `FOLIANTO_*` setting, without prefix, e.g. `{ocr_languages: deu+eng}` |
+
+Before it creates the first administrator, the setup page asks for a code (Folianto after
+0.13.0). Set it with `folianto_setup_code`, or read the one that Folianto made up:
+`folianto setup-code` in native mode, and the log of the `app` container in container mode.
 
 Backups are made by Folianto itself. Whether and when they run is set on its administration
 page; the role only provides the backup folder.
@@ -209,12 +214,27 @@ its data and backup folders for UID 990.
 |---|---|---|
 | `folianto_webserver_mode` | `container` | `container` (Caddy), `external` or `none`; native: `external` or `none` |
 | `folianto_webserver_site_address` | `:80` | Caddy site; a DNS name gets automatic HTTPS |
+| `folianto_webserver_bind_address` | `""` | Host address of Caddy; empty: `0.0.0.0` with HTTPS, `127.0.0.1` with plain HTTP |
 | `folianto_webserver_http_port`, `_https_port` | `80`, `443` | Host ports of Caddy |
 | `folianto_webserver_vhost` | `none` | With `external`: write a site for `nginx` or `apache` |
 | `folianto_webserver_server_name` | host FQDN | `server_name` / `ServerName` of that site |
+| `folianto_trusted_proxies` | `[]` | Proxies whose forwarding headers Folianto believes; empty: see below |
+
+With the default site address `:80`, Caddy serves plain HTTP and is only reachable from the host
+itself. Use a DNS name to get HTTPS and serve other machines. To serve plain HTTP on the network
+anyway, for example behind another proxy that handles TLS, set
+`folianto_webserver_bind_address: 0.0.0.0`.
 
 The role writes the nginx or Apache site but does not install the web server or manage
-certificates; add TLS in your web server configuration and set `folianto_cookie_secure: true`.
+certificates; add TLS in your web server configuration and set `folianto_public_url` to the
+`https://` address.
+
+Folianto counts failed logins per client address, which it learns from the proxy's
+`X-Forwarded-For` header. The role makes Folianto believe the bundled Caddy and the site it
+writes. In front of containers, a web server that you configure yourself needs
+`folianto_trusted_proxies`, usually with the container network, for example `["172.18.0.0/16"]`.
+Use `["*"]` only when nothing else reaches Folianto and the proxy replaces the header instead of
+adding to it.
 
 ### Native packages
 
@@ -253,7 +273,6 @@ Containers with Podman, bundled PostgreSQL and Caddy with automatic HTTPS:
     folianto_database_password: "{{ vault_folianto_database_password }}"
     folianto_webserver_site_address: folianto.example.org
     folianto_public_url: https://folianto.example.org
-    folianto_cookie_secure: true
     folianto_libraries:
       - name: books
         path: /srv/books

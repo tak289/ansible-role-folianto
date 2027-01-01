@@ -17,6 +17,10 @@
         headers:
           Host: folianto.test
 
+    - name: Check that nginx replaces the forwarding header
+      ansible.builtin.command: grep -rF 'X-Forwarded-For $remote_addr' /etc/nginx/
+      changed_when: false
+
     - name: Check that Folianto created its tables in the host database
       ansible.builtin.command: >-
         runuser -u postgres -- psql -d folianto -tAc

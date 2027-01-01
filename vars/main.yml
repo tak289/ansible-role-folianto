@@ -80,15 +80,34 @@ __folianto_caddy_upstream: >-
 # Addresses with IPv6 brackets where needed.
 __folianto_publish_address_wrapped: >-
   {{ ('[' ~ folianto_publish_address ~ ']') if ':' in folianto_publish_address else folianto_publish_address }}
+# Every address of the site is plain HTTP: a bare port other than 443, port 80, or http://.
+__folianto_webserver_plain_http: >-
+  {{ folianto_webserver_site_address | split(',') | map('trim') | select
+     | reject('match', '(?i)(http://.*|:(?!443$)[0-9]+|[^/]*:80)$') | length == 0 }}
+__folianto_webserver_bind_address: >-
+  {{ folianto_webserver_bind_address if folianto_webserver_bind_address | length > 0
+     else ('127.0.0.1' if __folianto_webserver_plain_http | bool else '0.0.0.0') }}
 __folianto_webserver_bind_address_wrapped: >-
-  {{ ('[' ~ folianto_webserver_bind_address ~ ']') if ':' in folianto_webserver_bind_address
-     else folianto_webserver_bind_address }}
+  {{ ('[' ~ __folianto_webserver_bind_address ~ ']') if ':' in __folianto_webserver_bind_address
+     else __folianto_webserver_bind_address }}
 # Address to reach Folianto on this host (health check, proxies).
 __folianto_local_address: >-
   {{ '127.0.0.1' if folianto_publish_address == '0.0.0.0'
      else ('::1' if folianto_publish_address == '::' else folianto_publish_address) }}
 __folianto_local_address_wrapped: >-
   {{ ('[' ~ __folianto_local_address ~ ']') if ':' in __folianto_local_address else __folianto_local_address }}
+# Without the host network, the proxy reaches Folianto from an address of the container network
+# that is not known in advance. All addresses can be trusted there when Folianto is published on
+# the loopback address only and the proxy configuration comes from the role, which replaces the
+# forwarding headers of clients. In all other cases Folianto's default (loopback) applies.
+__folianto_trusted_proxies: >-
+  {{ folianto_trusted_proxies if folianto_trusted_proxies | length > 0
+     else (['*'] if folianto_install_method == 'container'
+           and not (__folianto_host_network | bool)
+           and folianto_publish_address in ['127.0.0.1', '::1', 'localhost']
+           and (folianto_webserver_mode == 'container'
+                or (folianto_webserver_mode == 'external' and folianto_webserver_vhost != 'none'))
+           else []) }}
 __folianto_native_custom_dirs: "{{ [folianto_data_dir, folianto_backup_dir]
   | reject('in', [__folianto_native_data_dir, __folianto_native_backup_dir]) | list }}"
 __folianto_pkg_mgr: "{{ 'dnf' if ansible_facts['pkg_mgr'] in ['dnf', 'dnf5', 'yum'] else ansible_facts['pkg_mgr'] }}"

@@ -11,6 +11,8 @@
     folianto_native_package_file: "{{ package_file }}"
     folianto_database_mode: external
     folianto_database_password: molecule-secret
+    folianto_public_url: https://folianto.test
+    folianto_setup_code: molecule-setup
     folianto_webserver_mode: external
     folianto_webserver_vhost: apache
     folianto_webserver_server_name: folianto.test

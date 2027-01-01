@@ -43,10 +43,20 @@ folianto_backup_dir: /var/backups/folianto
 # Backups: Folianto writes them to folianto_backup_dir; manual backups and the schedule are
 # managed in its web interface (administration page) and stored in the database.
 
-# Set when Folianto is reached over HTTPS (session cookie only over HTTPS).
-folianto_cookie_secure: false
+# true: send the session cookie over HTTPS only. Empty: true when folianto_public_url starts with
+# https://, otherwise Folianto decides at each login from what the reverse proxy reports.
+folianto_cookie_secure: ""
 # Public base URL, for example https://folianto.example.org.
 folianto_public_url: ""
+# The code that the setup page asks for before it creates the first administrator, at least 8
+# characters. Keep it in Ansible Vault. Empty: Folianto makes one up; "folianto setup-code" and
+# the log show it. Ignored by Folianto 0.13.0 and older.
+folianto_setup_code: ""
+# Reverse proxies whose X-Forwarded-For and X-Forwarded-Proto headers Folianto believes:
+# addresses, networks or "*". Empty: derived from the web server and network settings when the
+# role writes the proxy configuration; see the README for a proxy of your own. Ignored by
+# Folianto 0.13.0 and older.
+folianto_trusted_proxies: []
 folianto_log_level: INFO
 folianto_log_format: text
 
@@ -188,7 +198,10 @@ folianto_webserver_site_address: ":80"
 folianto_webserver_image: docker.io/library/caddy:2
 folianto_webserver_http_port: 80
 folianto_webserver_https_port: 443
-folianto_webserver_bind_address: 0.0.0.0
+# Host address of the bundled web server. Empty: 0.0.0.0 with HTTPS, and 127.0.0.1 when the site
+# address is plain HTTP, because passwords would cross the network in clear text. Set 0.0.0.0 to
+# serve plain HTTP to other machines anyway.
+folianto_webserver_bind_address: ""
 
 # With folianto_webserver_mode: external, write a site configuration for an installed
 # "nginx" or "apache"; "none" leaves the web server alone.

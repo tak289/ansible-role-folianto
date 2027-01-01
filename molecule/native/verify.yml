@@ -29,6 +29,9 @@
           - "'FOLIANTO_BACKUP_DIR=/srv/folianto/backup' in config"
           - "'@localhost:5432/folianto' in config"
           - "'FOLIANTO_BACKUP_SCHEDULE' not in config"
+          - "'FOLIANTO_COOKIE_SECURE=true' in config"
+          - "'FOLIANTO_SETUP_CODE=\"molecule-setup\"' in config"
+          - "'FOLIANTO_TRUSTED_PROXIES' not in config"
       vars:
         config: "{{ env_file.content | b64decode }}"
 

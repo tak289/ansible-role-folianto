@@ -10,6 +10,20 @@ All notable changes to this role are documented here. The format follows
 
 - `folianto_native_package_checksum`: checksum of a downloaded package. Without it, downloads
   from a GitHub release after 0.13.0 are compared with the `SHA256SUMS` of the release.
+- `folianto_setup_code`: the code that the setup page of newer Folianto versions asks for.
+- `folianto_trusted_proxies`: the reverse proxies whose forwarding headers Folianto believes. The
+  role sets it by itself for the bundled Caddy and for the nginx or Apache site it writes.
+
+### Changed
+
+- **Breaking:** the bundled Caddy listens on 127.0.0.1 only while the site address is plain HTTP
+  (the default `:80`), because passwords would cross the network in clear text. Use a DNS name as
+  `folianto_webserver_site_address` for HTTPS, or set `folianto_webserver_bind_address: 0.0.0.0`
+  to keep plain HTTP on the network.
+- `folianto_cookie_secure` is empty by default: `true` when `folianto_public_url` starts with
+  `https://`, otherwise left to Folianto.
+- The nginx and Apache sites replace `X-Forwarded-For` instead of adding to what the client sent.
+- `folianto_webserver_bind_address` also applies to Caddy on the host network.
 
 ### Security
 

@@ -73,6 +73,19 @@
           - "'FOLIANTO_LDAP_GROUP_FILTER=\"(|(objectClass=groupOfNames)' in env_text"
         quiet: true
 
+    - name: Check the proxy and cookie settings
+      vars:
+        env_text: "{{ env_content.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - "'FOLIANTO_TRUSTED_PROXIES=[\"*\"]' in env_text"
+          - "'FOLIANTO_COOKIE_SECURE' not in env_text"
+        quiet: true
+
+    - name: Check that Caddy serves plain HTTP on the loopback address only
+      ansible.builtin.command: grep -F '"127.0.0.1:8080:80"' /etc/folianto/compose.yaml
+      changed_when: false
+
     - name: Check the LDAP CA file
       ansible.builtin.stat:
         path: /etc/folianto/folianto/ldap-ca.pem
