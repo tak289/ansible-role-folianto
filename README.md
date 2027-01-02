@@ -44,7 +44,7 @@ most important ones:
 | Variable | Default | Description |
 |---|---|---|
 | `folianto_install_method` | `container` | `container` or `native` |
-| `folianto_version` | `0.11.1` | Image tag (container) or release (native packages from GitHub) |
+| `folianto_version` | `0.14.0` | Image tag (container) or release (native packages from GitHub) |
 | `folianto_state` | `present` | `absent` stops and removes Folianto; configuration, data and backups stay |
 
 ### Folders
@@ -126,6 +126,7 @@ first administrator, keep working. Needs Folianto 0.11.0 or later; the
 | `folianto_ldap_sync_groups` | `true` | Groups named like LDAP groups follow the directory |
 | `folianto_ldap_create_groups` | `false` | Create missing Folianto groups |
 | `folianto_ldap_sync_interval_minutes` | `15` | Background re-check of LDAP users; `0`: off |
+| `folianto_ldap_sync_max_disabled_percent` | `50` | The re-check disables nobody if more LDAP users than this seem to have lost access |
 | `folianto_ldap_timeout_seconds` | `10` | Connect and search timeout |
 
 ```yaml
