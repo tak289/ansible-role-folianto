@@ -69,6 +69,7 @@
           - "'FOLIANTO_LDAP_URL=\"ldap://ldap.example.org\"' in env_text"
           - "'FOLIANTO_LDAP_START_TLS=true' in env_text"
           - "'FOLIANTO_LDAP_CA_CERT=/etc/folianto/ldap-ca.pem' in env_text"
+          - "'FOLIANTO_LDAP_SYNC_MAX_DISABLED_PERCENT=50' in env_text"
           - "'FOLIANTO_LDAP_REQUIRED_GROUP=\"Folianto Users\"' in env_text"
           - "'FOLIANTO_LDAP_GROUP_FILTER=\"(|(objectClass=groupOfNames)' in env_text"
         quiet: true

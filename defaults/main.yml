@@ -9,7 +9,7 @@
 folianto_install_method: container
 
 # Folianto version. Container mode uses it as the image tag, native mode as package version.
-folianto_version: "0.11.1"
+folianto_version: "0.14.0"
 
 # "present" installs and configures Folianto; "absent" stops and removes it but keeps the
 # config, data and backup folders.
@@ -105,6 +105,9 @@ folianto_ldap_sync_groups: true
 folianto_ldap_create_groups: false
 # How often the worker re-checks LDAP users; 0 switches it off.
 folianto_ldap_sync_interval_minutes: 15
+# The re-check disables nobody if more than this share of the LDAP users (in percent) seems to
+# have lost access, for example because the directory answers wrongly. Needs Folianto 0.14.0.
+folianto_ldap_sync_max_disabled_percent: 50
 folianto_ldap_timeout_seconds: 10
 
 # --- Database -----------------------------------------------------------------------------

@@ -6,16 +6,24 @@ All notable changes to this role are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
 ### Added
 
 - `folianto_native_package_checksum`: checksum of a downloaded package. Without it, downloads
   from a GitHub release after 0.13.0 are compared with the `SHA256SUMS` of the release.
 - `folianto_setup_code`: the code that the setup page of newer Folianto versions asks for.
+- `folianto_ldap_sync_max_disabled_percent`: when the re-check of LDAP users stops instead of
+  disabling many of them at once (Folianto 0.14.0).
 - `folianto_trusted_proxies`: the reverse proxies whose forwarding headers Folianto believes. The
   role sets it by itself for the bundled Caddy and for the nginx or Apache site it writes.
 
 ### Changed
 
+- **Breaking:** `folianto_version` defaults to 0.14.0. Read its
+  [release notes](https://github.com/tak289/folianto/releases/tag/v0.14.0) before you update: it
+  needs an audience for OAuth, believes only known reverse proxies and asks for a code at the
+  first setup.
 - **Breaking:** the bundled Caddy listens on 127.0.0.1 only while the site address is plain HTTP
   (the default `:80`), because passwords would cross the network in clear text. Use a DNS name as
   `folianto_webserver_site_address` for HTTPS, or set `folianto_webserver_bind_address: 0.0.0.0`
@@ -93,7 +101,8 @@ All notable changes to this role are documented here. The format follows
   /var/backups/folianto.
 - Argument validation, Molecule scenarios and CI.
 
-[Unreleased]: https://github.com/tak289/ansible-role-folianto/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/tak289/ansible-role-folianto/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/tak289/ansible-role-folianto/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/tak289/ansible-role-folianto/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/tak289/ansible-role-folianto/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/tak289/ansible-role-folianto/compare/v0.1.0...v0.1.1
